@@ -1,0 +1,1882 @@
+-- =========================================================================
+-- ✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦ - LETHAL APE (LATEST MAIN MENU)
+-- No Key | RGB Rainbow Stroke | Draggable Floating Button | UTC+7 Clock
+-- Auto Win (Anti-Monster Pull/Tele to Players + Safe High-Ground No-Death)
+-- FixLag V1-14, V15-20 & V21-100 (No Sound Mute, Low-Lag Chunk Scan)
+-- Pastefy Loader Included | Monster Radar | Anti-AFK | ESP Monsters Riêng
+-- =========================================================================
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LocalPlayer = Players.LocalPlayer
+local PASTEFY_RAW_URL = "https://pastefy.app/SeieJNmC/raw"
+
+-- ==================== TRẠNG THÁI CHỨC NĂNG ====================
+local State = {
+	AutoWin = false,
+	ESPMonsters = true,
+	ESPSurvivors = true,
+	Speed = true,
+	WalkSpeed = 49,
+	FixLagEnabled = false,
+	FixLagVersion = 2, -- 1..100
+	ShowFPS = true,
+	Render3D = true,
+	AntiAFK = true,
+}
+
+local VERSION_DESCRIPTIONS = {
+	-- Nhóm V1 -> V14 (Không tắt nhạc, giữ nguyên Monsters)
+	[1]  = "V1: Hạ QualityLevel01 + tắt GlobalShadows cơ bản (giữ nguyên nhạc & Monsters).",
+	[2]  = "V2: + SmoothPlastic, tắt CastShadow, Decal/Texture, Particle/Trail/Fire/Smoke (giữ nhạc).",
+	[3]  = "V3: + Tắt Atmosphere, Bloom, SunRays, Blur, DepthOfField, ColorCorrection & đẩy FogEnd.",
+	[4]  = "V4: + Ánh sáng phẳng (Ambient/Brightness/14h), tắt Beam, Explosion & Highlight thừa.",
+	[5]  = "V5: + Giảm tải Terrain Water (không tắt nhạc).",
+	[6]  = "V6: + Tự động tối ưu vật thể mới sinh theo lô nhẹ (không chặn main thread).",
+	[7]  = "V7: + Gỡ TextureId trên Mesh/SpecialMesh phụ để giảm VRAM.",
+	[8]  = "V8: + Ẩn phụ kiện/trang trí rườm rà của người chơi khác (giữ ESP & Monsters).",
+	[9]  = "V9: + Ẩn prop/lá cây/vật thể trang trí không va chạm trong map.",
+	[10] = "V10: + Smart Chunk Throttle quét chia lô mượt theo FPS.",
+	[11] = "V11: + Gỡ MaterialVariant & ép Plastic cho vùng xa nhân vật.",
+	[12] = "V12: + Tắt PointLight/SpotLight/SurfaceLight phụ.",
+	[13] = "V13: + Ultra Low-Spec tối giản đồ họa ở mức cực thấp (không tắt nhạc).",
+	[14] = "V14 (MAX 1-14): + Guard quét nhẹ định kỳ (không tắt nhạc).",
+
+	-- Nhóm V15 -> V20 (Không tắt nhạc)
+	[15] = "V15: Tắt cỏ 3D Terrain (Decoration = false), ShadowSoftness = 0 & giảm tải nước.",
+	[16] = "V16: + Gỡ SurfaceAppearance (shader PBR nặng) trên map.",
+	[17] = "V17: + Dọn toàn bộ hiệu ứng gắn trên CurrentCamera & khóa Fog.",
+	[18] = "V18: + Distance Culling ẩn chi tiết không va chạm ở xa (> 220 studs).",
+	[19] = "V19: + Potato Mode ép toàn bộ map về Plastic tối giản nhất (giữ nguyên nhạc).",
+	[20] = "V20 (EXTREME): + Quét chia lô mượt & hỗ trợ tắt 3D Render (giữ nguyên nhạc).",
+}
+
+local function GetVersionDescription(ver)
+	ver = math.clamp(tonumber(ver) or 2, 1, 100)
+	if VERSION_DESCRIPTIONS[ver] then
+		return VERSION_DESCRIPTIONS[ver]
+	end
+	if ver <= 30 then
+		return string.format("V%d (Tier A - Low-Lag Clean): Cull ~%d studs, quét chia lô mượt, giữ nguyên nhạc & Monster.", ver, math.max(95, 220 - (ver - 20) * 10))
+	elseif ver <= 50 then
+		return string.format("V%d (Tier B - Smooth Cull): Cull ~%d studs, tối giản mesh/texture nhẹ, giữ nguyên nhạc.", ver, math.max(65, 130 - (ver - 30) * 3))
+	elseif ver <= 75 then
+		return string.format("V%d (Tier C - Fast Boost): Cull ~%d studs, ánh sáng phẳng, không quét giật lag.", ver, math.max(45, 75 - (ver - 50)))
+	else
+		return string.format("V%d (Tier D - Max Smooth): Cull ~%d studs, giữ nguyên nhạc, Monsters & ESP.", ver, math.max(30, 50 - math.floor((ver - 75) * 0.8)))
+	end
+end
+
+-- Anti-AFK tự động
+LocalPlayer.Idled:Connect(function()
+	if State.AntiAFK then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
+end)
+
+-- Dọn UI cũ nếu chạy lại script
+for _, name in ipairs({
+	"LethalApe_KeyUI",
+	"LethalApe_AnimeUI",
+	"LethalApe_FPSDisplay",
+	"KietSakura_HubUI",
+	"KietSakura_LatestUI",
+	"KietCelestiaSakura_UI",
+	"KietNocturneOni_UI",
+}) do
+	local old = CoreGui:FindFirstChild(name)
+	if old then old:Destroy() end
+	local pGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+	if pGui then
+		local oldP = pGui:FindFirstChild(name)
+		if oldP then oldP:Destroy() end
+	end
+end
+
+local function GetUIParent()
+	local ok, res = pcall(function() return CoreGui end)
+	if ok and res then return res end
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function MakeDraggable(guiObject, dragHandle)
+	dragHandle = dragHandle or guiObject
+	local dragging = false
+	local dragInput = nil
+	local dragStart = Vector2.zero
+	local startPos = guiObject.Position
+
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = guiObject.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = input.Position - dragStart
+			guiObject.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- ==================== BỘ ĐẾM FPS NGƯỜI CHƠI ====================
+local fpsGui = Instance.new("ScreenGui")
+fpsGui.Name = "LethalApe_FPSDisplay"
+fpsGui.ResetOnSpawn = false
+fpsGui.Parent = GetUIParent()
+
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Name = "FPSText"
+fpsLabel.Size = UDim2.new(0, 145, 0, 32)
+fpsLabel.Position = UDim2.new(0, 16, 0, 16)
+fpsLabel.BackgroundColor3 = Color3.fromRGB(14, 11, 24)
+fpsLabel.BackgroundTransparency = 0.2
+fpsLabel.TextColor3 = Color3.fromRGB(130, 255, 210)
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextSize = 14
+fpsLabel.Text = "FPS: ..."
+fpsLabel.Parent = fpsGui
+
+Instance.new("UICorner", fpsLabel).CornerRadius = UDim.new(0, 8)
+local fpsStroke = Instance.new("UIStroke")
+fpsStroke.Color = Color3.fromRGB(190, 75, 255)
+fpsStroke.Thickness = 1.2
+fpsStroke.Transparency = 0.35
+fpsStroke.Parent = fpsLabel
+
+do
+	local frameCount = 0
+	local lastTick = os.clock()
+	RunService.RenderStepped:Connect(function()
+		frameCount += 1
+		local now = os.clock()
+		local elapsed = now - lastTick
+		if elapsed >= 0.5 then
+			local currentFPS = math.floor((frameCount / elapsed) + 0.5)
+			frameCount = 0
+			lastTick = now
+
+			fpsLabel.Visible = State.ShowFPS
+			if State.ShowFPS then
+				fpsLabel.Text = "FPS: " .. tostring(currentFPS)
+				if currentFPS >= 55 then
+					fpsLabel.TextColor3 = Color3.fromRGB(110, 255, 175)
+				elseif currentFPS >= 30 then
+					fpsLabel.TextColor3 = Color3.fromRGB(255, 220, 105)
+				else
+					fpsLabel.TextColor3 = Color3.fromRGB(255, 95, 125)
+				end
+			end
+		end
+	end)
+end
+
+-- ==================== LOGIC MONSTER & BẢO VỆ MONSTER ====================
+local MONSTER_KEYWORDS = {
+	"monster", "ashy", "bloodman", "scar", "gorillascar", "sandman",
+	"lost", "lurker", "gus", "bloodmoon", "john", "gooba", "stalker",
+	"jumpscare", "speedcontroller", "stepsoundspeedcontroller"
+}
+
+local function IsMonsterCharacter(character)
+	if not character then return false end
+	local hasJumpscare = character:FindFirstChild("Jumpscare") ~= nil
+	local hasSpeedCtrl = character:FindFirstChild("SpeedController") ~= nil
+	local hasStepSound = character:FindFirstChild("StepSoundSpeedController") ~= nil
+	return hasJumpscare and (hasSpeedCtrl or hasStepSound)
+end
+
+local function IsMonsterProtected(obj)
+	if not obj then return false end
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character and IsMonsterCharacter(p.Character) and obj:IsDescendantOf(p.Character) then
+			return true
+		end
+	end
+
+	local current = obj
+	while current and current ~= Workspace do
+		if current:IsA("Model") and IsMonsterCharacter(current) then
+			return true
+		end
+		local lower = string.lower(current.Name)
+		for _, kw in ipairs(MONSTER_KEYWORDS) do
+			if string.find(lower, kw, 1, true) then
+				return true
+			end
+		end
+		current = current.Parent
+	end
+
+	return false
+end
+
+local function GetTrackedMonsters()
+	local list = {}
+	local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local myPos = root and root.Position
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			local pRoot = p.Character:FindFirstChild("HumanoidRootPart") or p.Character:FindFirstChildWhichIsA("BasePart")
+			if hum and hum.Health > 0 and pRoot and IsMonsterCharacter(p.Character) then
+				local dist = myPos and math.floor((pRoot.Position - myPos).Magnitude + 0.5) or 0
+				table.insert(list, {
+					name = p.Name .. " (Player Monster)",
+					model = p.Character,
+					dist = dist,
+					pos = pRoot.Position,
+				})
+			end
+		end
+	end
+
+	for _, obj in ipairs(Workspace:GetChildren()) do
+		if obj:IsA("Model") and not Players:GetPlayerFromCharacter(obj) then
+			local lower = string.lower(obj.Name)
+			local matched = IsMonsterCharacter(obj)
+			if not matched then
+				for _, kw in ipairs(MONSTER_KEYWORDS) do
+					if string.find(lower, kw, 1, true) then
+						matched = true
+						break
+					end
+				end
+			end
+			if matched then
+				local targetPart = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
+				if targetPart then
+					local dist = myPos and math.floor((targetPart.Position - myPos).Magnitude + 0.5) or 0
+					table.insert(list, {
+						name = obj.Name,
+						model = obj,
+						dist = dist,
+						pos = targetPart.Position,
+					})
+				end
+			end
+		end
+	end
+
+	table.sort(list, function(a, b) return a.dist < b.dist end)
+	return list
+end
+
+local function FaceNearestMonster()
+	local list = GetTrackedMonsters()
+	local nearest = list[1]
+	local cam = Workspace.CurrentCamera
+	if nearest and cam then
+		cam.CFrame = CFrame.lookAt(cam.CFrame.Position, nearest.pos + Vector3.new(0, 1.5, 0))
+	end
+end
+
+-- ==================== AUTO WIN: CHỐNG MONSTER KÉO/TELE TỚI NGƯỜI CHƠI KHÁC & LÊN CHỖ AN TOÀN KHÔNG CHẾT ====================
+local prevPlayerPos = {}
+local autoWinStatusText = "Auto Win: Đang tắt"
+
+local function IsSafeFromFallOrKill(pos)
+	if not pos then return false end
+	if pos.Y < (Workspace.FallenPartsDestroyHeight + 25) then
+		return false
+	end
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local ignoreList = {}
+	if LocalPlayer.Character then
+		table.insert(ignoreList, LocalPlayer.Character)
+	end
+	for _, m in ipairs(GetTrackedMonsters()) do
+		if m.model then
+			table.insert(ignoreList, m.model)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignoreList
+
+	-- Kiểm tra có mặt sàn/kệ vững chắc phía dưới để không rơi xuống chỗ chết
+	local downRay = Workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -140, 0), rayParams)
+	if not downRay or not downRay.Instance or not downRay.Instance.CanCollide then
+		return false
+	end
+
+	local lowerName = string.lower(downRay.Instance.Name)
+	if string.find(lowerName, "kill", 1, true)
+		or string.find(lowerName, "lava", 1, true)
+		or string.find(lowerName, "void", 1, true)
+		or string.find(lowerName, "death", 1, true) then
+		return false
+	end
+
+	return true
+end
+
+local function FindSafeHighSpotNear(originPos, monsters)
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local ignoreList = {}
+	if LocalPlayer.Character then
+		table.insert(ignoreList, LocalPlayer.Character)
+	end
+	for _, m in ipairs(monsters) do
+		if m.model then
+			table.insert(ignoreList, m.model)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignoreList
+
+	local candidates = {}
+
+	-- 1. Thử dò điểm cao phía trên vị trí hiện tại (kệ/mái/chỗ cao an toàn không bị quái chạm)
+	local upRay = Workspace:Raycast(originPos + Vector3.new(0, 2, 0), Vector3.new(0, 55, 0), rayParams)
+	if upRay and upRay.Instance and upRay.Instance.CanCollide then
+		local topY = upRay.Position.Y - 3.5
+		local candidatePos = Vector3.new(originPos.X, math.max(originPos.Y + 12, topY), originPos.Z)
+		if IsSafeFromFallOrKill(candidatePos) then
+			table.insert(candidates, candidatePos)
+		end
+	end
+
+	-- 2. Thử các hướng quanh khu vực hiện tại & nâng độ cao an toàn
+	local offsets = {
+		Vector3.new(0, 16, 0),
+		Vector3.new(28, 14, 0),
+		Vector3.new(-28, 14, 0),
+		Vector3.new(0, 14, 28),
+		Vector3.new(0, 14, -28),
+		Vector3.new(36, 18, 36),
+		Vector3.new(-36, 18, 36),
+		Vector3.new(36, 18, -36),
+		Vector3.new(-36, 18, -36),
+	}
+
+	for _, off in ipairs(offsets) do
+		local testXZ = originPos + Vector3.new(off.X, 24, off.Z)
+		local groundHit = Workspace:Raycast(testXZ, Vector3.new(0, -120, 0), rayParams)
+		if groundHit and groundHit.Instance and groundHit.Instance.CanCollide then
+			local safePos = groundHit.Position + Vector3.new(0, 4.5 + math.max(0, off.Y - 8), 0)
+			if IsSafeFromFallOrKill(safePos) then
+				table.insert(candidates, safePos)
+			end
+		end
+	end
+
+	local bestPos = nil
+	local bestScore = -math.huge
+
+	for _, cPos in ipairs(candidates) do
+		local minMonsterDist = math.huge
+		for _, m in ipairs(monsters) do
+			local d = (m.pos - cPos).Magnitude
+			if d < minMonsterDist then
+				minMonsterDist = d
+			end
+		end
+		-- Ưu tiên vị trí xa Monster và cao hơn mặt đất an toàn
+		local score = minMonsterDist * 2 + (cPos.Y - originPos.Y) * 0.6
+		if score > bestScore then
+			bestScore = score
+			bestPos = cPos
+		end
+	end
+
+	return bestPos
+end
+
+local function DetectMonsterPullOrTeleToOtherPlayer(myPos, monsters)
+	-- Kiểm tra có người chơi khác bị kéo/tele đột ngột đến gần Monster hoặc gần mình
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			local pRoot = p.Character:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health > 0 and pRoot then
+				local curPos = pRoot.Position
+				local lastPos = prevPlayerPos[p]
+				prevPlayerPos[p] = curPos
+
+				if lastPos then
+					local jumpedDist = (curPos - lastPos).Magnitude
+					if jumpedDist > 22 then
+						for _, m in ipairs(monsters) do
+							local distToMonster = (curPos - m.pos).Magnitude
+							local distMeToTarget = myPos and (curPos - myPos).Magnitude or math.huge
+							if distToMonster < 35 and distMeToTarget < 55 then
+								return true, p.Name .. " bị kéo/tele sát Monster"
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- Kiểm tra Monster áp sát hoặc dịch chuyển bất ngờ tới gần người chơi/bạn
+	for _, m in ipairs(monsters) do
+		if myPos and m.dist < 28 then
+			return true, "Monster áp sát (" .. tostring(m.dist) .. " studs)"
+		end
+	end
+
+	return false, nil
+end
+
+local function StepAutoWin()
+	if not State.AutoWin then
+		autoWinStatusText = "Auto Win: Đang tắt"
+		return
+	end
+
+	local char = LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		return
+	end
+
+	local monsters = GetTrackedMonsters()
+	local myPos = root.Position
+	local pulledOrThreat, reason = DetectMonsterPullOrTeleToOtherPlayer(myPos, monsters)
+	local unsafeFall = not IsSafeFromFallOrKill(myPos)
+
+	if pulledOrThreat or unsafeFall then
+		local safeSpot = FindSafeHighSpotNear(myPos, monsters)
+		if safeSpot then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.CFrame = CFrame.new(safeSpot)
+			autoWinStatusText = "Auto Win: Đã né lên chỗ cao an toàn (" .. tostring(reason or "Chống rơi/chết") .. ")"
+		else
+			-- Nếu chưa tìm thấy bệ cao, nâng nhẹ lên độ cao an toàn tránh rơi xuống chỗ chết
+			local liftPos = Vector3.new(myPos.X, math.max(myPos.Y + 14, Workspace.FallenPartsDestroyHeight + 45), myPos.Z)
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = CFrame.new(liftPos)
+			autoWinStatusText = "Auto Win: Đang giữ độ cao an toàn (Không bị chết)"
+		end
+	else
+		autoWinStatusText = "Auto Win: Đang giữ mạng an toàn (Không bị chết)"
+	end
+end
+
+-- ==================== HỆ THỐNG FIXLAG V1 -> V100 (KHÔNG TẮT NHẠC, ÍT LAG) ====================
+local fixLagConn = nil
+local fixLagRunId = 0
+local lastDescAddedClean = 0
+
+local function IsInPlayerCharacter(obj)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character and obj:IsDescendantOf(p.Character) then
+			return true, p
+		end
+	end
+	return false, nil
+end
+
+local function GetCullDistance(ver)
+	if ver < 18 then return math.huge end
+	if ver <= 20 then return 220 end
+	return math.max(35, 220 - (ver - 20) * 2.2)
+end
+
+local function OptimizeObjectByVersion(obj, ver)
+	if obj:IsA("Sound") or IsMonsterProtected(obj) then
+		return
+	end
+
+	pcall(function()
+		local inChar, owner = IsInPlayerCharacter(obj)
+		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+		if ver >= 1 and obj:IsA("BasePart") then
+			if obj.CastShadow then
+				obj.CastShadow = false
+			end
+		end
+
+		if ver >= 2 then
+			if obj:IsA("BasePart") then
+				if obj.Material ~= Enum.Material.SmoothPlastic and obj.Material ~= Enum.Material.Plastic then
+					obj.Material = Enum.Material.SmoothPlastic
+				end
+				if obj.Reflectance ~= 0 then
+					obj.Reflectance = 0
+				end
+			elseif obj:IsA("Decal") or obj:IsA("Texture") then
+				if obj.Transparency ~= 1 then
+					obj.Transparency = 1
+				end
+			elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+				if obj.Enabled then
+					obj.Enabled = false
+				end
+			elseif obj:IsA("PostEffect") then
+				if obj.Enabled then
+					obj.Enabled = false
+				end
+			end
+		end
+
+		if ver >= 4 then
+			if obj:IsA("Beam") or obj:IsA("Explosion") then
+				if obj.Enabled then
+					obj.Enabled = false
+				end
+			elseif obj:IsA("Highlight") and obj.Name ~= "MonsterESP_New" and obj.Name ~= "PlayerESP_New" then
+				if obj.Enabled then
+					obj.Enabled = false
+				end
+			end
+		end
+
+		if ver >= 7 and not inChar then
+			if (obj:IsA("MeshPart") or obj:IsA("SpecialMesh")) and obj.TextureID ~= "" then
+				obj.TextureID = ""
+			end
+		end
+
+		if ver >= 8 and inChar and owner ~= LocalPlayer and obj:IsA("Accessory") then
+			for _, part in ipairs(obj:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.Transparency = 1
+					part.LocalTransparencyModifier = 1
+				elseif part:IsA("Decal") or part:IsA("Texture") then
+					part.Transparency = 1
+				end
+			end
+		end
+
+		if ver >= 9 and not inChar and obj:IsA("BasePart") and not obj.CanCollide then
+			local lowerName = string.lower(obj.Name)
+			if obj.Transparency > 0.5
+				or string.find(lowerName, "leaf", 1, true)
+				or string.find(lowerName, "foliage", 1, true)
+				or string.find(lowerName, "grass", 1, true)
+				or string.find(lowerName, "bush", 1, true)
+				or string.find(lowerName, "decor", 1, true)
+				or string.find(lowerName, "prop", 1, true) then
+				obj.Transparency = 1
+			end
+		end
+
+		if ver >= 11 and obj:IsA("BasePart") then
+			if obj.MaterialVariant ~= "" then
+				obj.MaterialVariant = ""
+			end
+			if root and not inChar and (obj.Position - root.Position).Magnitude > 140 then
+				obj.Material = Enum.Material.Plastic
+			end
+		end
+
+		if ver >= 12 then
+			if (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) and obj.Enabled then
+				obj.Enabled = false
+			end
+		end
+
+		if ver >= 13 and obj:IsA("BasePart") and not inChar then
+			obj.Material = Enum.Material.Plastic
+			obj.CastShadow = false
+		end
+
+		if ver >= 16 and not inChar and obj:IsA("SurfaceAppearance") then
+			obj:Destroy()
+		end
+
+		if ver >= 18 and not inChar and root and obj:IsA("BasePart") and not obj.CanCollide then
+			local cullDist = GetCullDistance(ver)
+			local targetMod = ((obj.Position - root.Position).Magnitude > cullDist) and 1 or 0
+			if obj.LocalTransparencyModifier ~= targetMod then
+				obj.LocalTransparencyModifier = targetMod
+			end
+		end
+
+		if ver >= 19 and not inChar and obj:IsA("BasePart") then
+			obj.Material = Enum.Material.Plastic
+			obj.Reflectance = 0
+			obj.CastShadow = false
+		end
+
+		if ver >= 21 and not inChar then
+			if obj:IsA("SelectionBox") or obj:IsA("PathfindingLink") then
+				pcall(function() obj.Visible = false end)
+			end
+			if ver >= 75 and obj:IsA("MeshPart") then
+				obj.RenderFidelity = Enum.RenderFidelity.Performance
+			end
+		end
+	end)
+end
+
+local function ApplyLightingByVersion(ver)
+	pcall(function()
+		if ver >= 1 then
+			Lighting.GlobalShadows = false
+		end
+		if ver >= 3 then
+			Lighting.FogEnd = 1e9
+			Lighting.FogStart = 1e8
+			for _, child in ipairs(Lighting:GetChildren()) do
+				if child:IsA("Atmosphere")
+					or child:IsA("BloomEffect")
+					or child:IsA("SunRaysEffect")
+					or child:IsA("BlurEffect")
+					or child:IsA("DepthOfFieldEffect")
+					or child:IsA("ColorCorrectionEffect") then
+					child:Destroy()
+				end
+			end
+		end
+		if ver >= 4 then
+			Lighting.Brightness = 1.5
+			Lighting.Ambient = Color3.fromRGB(165, 165, 165)
+			Lighting.OutdoorAmbient = Color3.fromRGB(165, 165, 165)
+			Lighting.ClockTime = 14
+		end
+		if ver >= 5 then
+			local terrain = Workspace:FindFirstChildOfClass("Terrain")
+			if terrain then
+				terrain.WaterWaveSize = 0
+				terrain.WaterWaveSpeed = 0
+				terrain.WaterReflectance = 0
+				terrain.WaterTransparency = 1
+			end
+		end
+		if ver >= 13 then
+			Lighting.Technology = Enum.Technology.Compatibility
+			Lighting.EnvironmentSpecularScale = 0
+			Lighting.EnvironmentDiffuseScale = 0
+		end
+		if ver >= 15 then
+			Lighting.ShadowSoftness = 0
+			local terrain = Workspace:FindFirstChildOfClass("Terrain")
+			if terrain and sethiddenproperty then
+				pcall(sethiddenproperty, terrain, "Decoration", false)
+			end
+		end
+		if ver >= 17 then
+			local cam = Workspace.CurrentCamera
+			if cam then
+				for _, c in ipairs(cam:GetChildren()) do
+					if c:IsA("PostEffect") then
+						c:Destroy()
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function DisconnectFixLagListeners()
+	fixLagRunId += 1
+	if fixLagConn then
+		fixLagConn:Disconnect()
+		fixLagConn = nil
+	end
+end
+
+local function DisableFixLagListenersOnly()
+	State.FixLagEnabled = false
+	DisconnectFixLagListeners()
+end
+
+local function RunChunkedScan(ver, runId)
+	local allDesc = Workspace:GetDescendants()
+	local batchSize = 220
+	for i = 1, #allDesc do
+		if not State.FixLagEnabled or fixLagRunId ~= runId then
+			return
+		end
+		OptimizeObjectByVersion(allDesc[i], ver)
+		if i % batchSize == 0 then
+			task.wait()
+		end
+	end
+end
+
+local function ApplyFixLagVersion(ver)
+	ver = math.clamp(tonumber(ver) or 2, 1, 100)
+	State.FixLagVersion = ver
+	State.FixLagEnabled = true
+
+	DisconnectFixLagListeners()
+	local myRunId = fixLagRunId
+
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	end)
+
+	ApplyLightingByVersion(ver)
+
+	task.spawn(function()
+		RunChunkedScan(ver, myRunId)
+	end)
+
+	if ver >= 6 then
+		fixLagConn = Workspace.DescendantAdded:Connect(function(desc)
+			if not State.FixLagEnabled or fixLagRunId ~= myRunId then
+				return
+			end
+			if desc:IsA("Sound") then return end
+			local now = os.clock()
+			if now - lastDescAddedClean < 0.03 then return end
+			lastDescAddedClean = now
+			task.defer(function()
+				if State.FixLagEnabled and fixLagRunId == myRunId then
+					OptimizeObjectByVersion(desc, State.FixLagVersion)
+				end
+			end)
+		end)
+	end
+
+	if ver == 14 or ver >= 20 then
+		task.spawn(function()
+			while State.FixLagEnabled and fixLagRunId == myRunId and (State.FixLagVersion == 14 or State.FixLagVersion >= 20) do
+				local waitSec = (State.FixLagVersion >= 50) and 8 or 12
+				task.wait(waitSec)
+				if State.FixLagEnabled and fixLagRunId == myRunId then
+					local activeVer = State.FixLagVersion
+					ApplyLightingByVersion(activeVer)
+					RunChunkedScan(activeVer, myRunId)
+				end
+			end
+		end)
+	end
+end
+
+-- ==================== LOGIC ESP MONSTERS & ESP SURVIVORS RIÊNG ====================
+local function EnsureMonsterESPOnModel(model, labelText)
+	if not model or not model.Parent then return end
+	local mainColor = Color3.fromRGB(255, 45, 95)
+
+	local hl = model:FindFirstChild("MonsterESP_New")
+	if not hl then
+		hl = Instance.new("Highlight")
+		hl.Name = "MonsterESP_New"
+		hl.FillColor = mainColor
+		hl.OutlineColor = Color3.fromRGB(255, 195, 215)
+		hl.FillTransparency = 0.35
+		hl.OutlineTransparency = 0.1
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Adornee = model
+		hl.Parent = model
+	end
+
+	local targetPart = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+	if targetPart then
+		local bgui = model:FindFirstChild("MonsterESP_Tag")
+		if not bgui then
+			bgui = Instance.new("BillboardGui")
+			bgui.Name = "MonsterESP_Tag"
+			bgui.Adornee = targetPart
+			bgui.Size = UDim2.new(0, 130, 0, 20)
+			bgui.StudsOffset = Vector3.new(0, 2.4, 0)
+			bgui.AlwaysOnTop = true
+			bgui.Parent = model
+
+			local textLabel = Instance.new("TextLabel")
+			textLabel.Name = "Label"
+			textLabel.Size = UDim2.new(1, 0, 1, 0)
+			textLabel.BackgroundTransparency = 1
+			textLabel.TextColor3 = mainColor
+			textLabel.TextStrokeTransparency = 0.2
+			textLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+			textLabel.Font = Enum.Font.GothamBlack
+			textLabel.TextSize = 10
+			textLabel.Parent = bgui
+		end
+		local lbl = bgui:FindFirstChild("Label")
+		if lbl then
+			lbl.Text = "[MONSTER] " .. tostring(labelText or model.Name)
+		end
+	end
+end
+
+local function EnsureSurvivorESPOnChar(char, playerName)
+	if not char or not char.Parent then return end
+	local mainColor = Color3.fromRGB(65, 255, 165)
+
+	local hl = char:FindFirstChild("PlayerESP_New")
+	if not hl then
+		hl = Instance.new("Highlight")
+		hl.Name = "PlayerESP_New"
+		hl.FillColor = mainColor
+		hl.OutlineColor = mainColor
+		hl.FillTransparency = 0.45
+		hl.OutlineTransparency = 1
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Adornee = char
+		hl.Parent = char
+	end
+
+	local targetPart = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+	if targetPart then
+		local bgui = char:FindFirstChild("ESP_NameTag")
+		if not bgui then
+			bgui = Instance.new("BillboardGui")
+			bgui.Name = "ESP_NameTag"
+			bgui.Adornee = targetPart
+			bgui.Size = UDim2.new(0, 110, 0, 18)
+			bgui.StudsOffset = Vector3.new(0, 2.2, 0)
+			bgui.AlwaysOnTop = true
+			bgui.Parent = char
+
+			local textLabel = Instance.new("TextLabel")
+			textLabel.Name = "Label"
+			textLabel.Size = UDim2.new(1, 0, 1, 0)
+			textLabel.BackgroundTransparency = 1
+			textLabel.TextColor3 = mainColor
+			textLabel.TextStrokeTransparency = 0.25
+			textLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+			textLabel.Font = Enum.Font.GothamBold
+			textLabel.TextSize = 10
+			textLabel.Parent = bgui
+		end
+		local lbl = bgui:FindFirstChild("Label")
+		if lbl then
+			lbl.Text = playerName
+		end
+	end
+end
+
+local function RemoveAllMonsterESP()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			for _, child in ipairs(player.Character:GetChildren()) do
+				if child.Name == "MonsterESP_New" or child.Name == "MonsterESP_Tag" then
+					child:Destroy()
+				end
+			end
+		end
+	end
+	for _, obj in ipairs(Workspace:GetChildren()) do
+		if obj:IsA("Model") then
+			for _, child in ipairs(obj:GetChildren()) do
+				if child.Name == "MonsterESP_New" or child.Name == "MonsterESP_Tag" then
+					child:Destroy()
+				end
+			end
+		end
+	end
+end
+
+local function RemoveAllSurvivorESP()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			for _, child in ipairs(player.Character:GetChildren()) do
+				if child.Name == "PlayerESP_New" or child.Name == "ESP_NameTag" then
+					child:Destroy()
+				end
+			end
+		end
+	end
+end
+
+-- ==================== CHẠY SCRIPT PASTEFY AN TOÀN ====================
+local function ExecutePastefyScript(statusCallback)
+	if statusCallback then
+		statusCallback("⏳ Đang tải script từ Pastefy...", Color3.fromRGB(255, 220, 115))
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local src = game:HttpGet(PASTEFY_RAW_URL)
+			local fn = loadstring(src)
+			if type(fn) == "function" then
+				fn()
+			else
+				error("Không thể biên dịch nội dung Pastefy.")
+			end
+		end)
+		if statusCallback then
+			if ok then
+				statusCallback("✅ Đã chạy thành công Pastefy script!", Color3.fromRGB(115, 255, 180))
+			else
+				statusCallback("❌ Lỗi chạy Pastefy: " .. tostring(err), Color3.fromRGB(255, 115, 135))
+			end
+		end
+	end)
+end
+
+-- ==================== MENU CHÍNH NGẦU: ✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦ ====================
+local function OpenNocturneOniMenu()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "KietNocturneOni_UI"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = GetUIParent()
+
+	local floatBtn = Instance.new("TextButton")
+	floatBtn.Name = "NocturneFloatBtn"
+	floatBtn.Size = UDim2.new(0, 50, 0, 50)
+	floatBtn.Position = UDim2.new(0, 16, 0, 56)
+	floatBtn.BackgroundColor3 = Color3.fromRGB(18, 12, 32)
+	floatBtn.TextColor3 = Color3.fromRGB(215, 140, 255)
+	floatBtn.Font = Enum.Font.GothamBlack
+	floatBtn.TextSize = 11
+	floatBtn.Text = "鬼\nKIET"
+	floatBtn.Parent = screenGui
+	Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
+
+	local floatStroke = Instance.new("UIStroke")
+	floatStroke.Color = Color3.fromRGB(190, 75, 255)
+	floatStroke.Thickness = 2
+	floatStroke.Parent = floatBtn
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0, 504, 0, 386)
+	mainFrame.Position = UDim2.new(0.5, -252, 0.5, -193)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(12, 10, 20)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Active = true
+	mainFrame.Parent = screenGui
+	Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 14)
+
+	local mainGradient = Instance.new("UIGradient")
+	mainGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 11, 38)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(11, 11, 20)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 10, 28)),
+	})
+	mainGradient.Rotation = 35
+	mainGradient.Parent = mainFrame
+
+	local mainStroke = Instance.new("UIStroke")
+	mainStroke.Color = Color3.fromRGB(190, 75, 255)
+	mainStroke.Thickness = 2
+	mainStroke.Parent = mainFrame
+
+	task.spawn(function()
+		local hue = 0
+		while screenGui.Parent do
+			hue = (hue + 0.008) % 1
+			local rgbColor = Color3.fromHSV(hue, 0.85, 1)
+			pcall(function()
+				mainStroke.Color = rgbColor
+				floatStroke.Color = rgbColor
+			end)
+			RunService.RenderStepped:Wait()
+		end
+	end)
+
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 56)
+	header.BackgroundColor3 = Color3.fromRGB(28, 13, 46)
+	header.BorderSizePixel = 0
+	header.Parent = mainFrame
+	Instance.new("UICorner", header).CornerRadius = UDim.new(0, 14)
+
+	local headerGrad = Instance.new("UIGradient")
+	headerGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 65, 255)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 55, 115)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(65, 205, 255)),
+	})
+	headerGrad.Parent = header
+
+	MakeDraggable(mainFrame, header)
+	MakeDraggable(floatBtn, floatBtn)
+
+	local kietBadge = Instance.new("TextLabel")
+	kietBadge.Size = UDim2.new(0, 66, 0, 38)
+	kietBadge.Position = UDim2.new(0, 12, 0, 9)
+	kietBadge.BackgroundColor3 = Color3.fromRGB(12, 9, 20)
+	kietBadge.TextColor3 = Color3.fromRGB(220, 135, 255)
+	kietBadge.Font = Enum.Font.GothamBlack
+	kietBadge.TextSize = 11
+	kietBadge.Text = "鬼 KIET"
+	kietBadge.Parent = header
+	Instance.new("UICorner", kietBadge).CornerRadius = UDim.new(0, 8)
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -180, 0, 24)
+	titleLabel.Position = UDim2.new(0, 86, 0, 5)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLabel.Font = Enum.Font.GothamBlack
+	titleLabel.TextSize = 14
+	titleLabel.Text = "✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦"
+	titleLabel.Parent = header
+
+	local subTitleLabel = Instance.new("TextLabel")
+	subTitleLabel.Size = UDim2.new(1, -180, 0, 20)
+	subTitleLabel.Position = UDim2.new(0, 86, 0, 29)
+	subTitleLabel.BackgroundTransparency = 1
+	subTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	subTitleLabel.TextColor3 = Color3.fromRGB(230, 245, 255)
+	subTitleLabel.Font = Enum.Font.GothamMedium
+	subTitleLabel.TextSize = 10
+	subTitleLabel.Text = "Lethal Ape • UTC+7 --:--:-- | Auto Win & V1-V100"
+	subTitleLabel.Parent = header
+
+	task.spawn(function()
+		while screenGui.Parent do
+			local vnTime = os.date("!%H:%M:%S", os.time() + (7 * 3600))
+			pcall(function()
+				subTitleLabel.Text = "Lethal Ape • VN " .. vnTime .. " | Auto Win & V1-V100"
+			end)
+			task.wait(1)
+		end
+	end)
+
+	local miniBtn = Instance.new("TextButton")
+	miniBtn.Size = UDim2.new(0, 30, 0, 30)
+	miniBtn.Position = UDim2.new(1, -76, 0, 13)
+	miniBtn.BackgroundColor3 = Color3.fromRGB(16, 12, 26)
+	miniBtn.TextColor3 = Color3.fromRGB(130, 255, 215)
+	miniBtn.Font = Enum.Font.GothamBold
+	miniBtn.TextSize = 16
+	miniBtn.Text = "-"
+	miniBtn.Parent = header
+	Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(0, 8)
+
+	local hideBtn = Instance.new("TextButton")
+	hideBtn.Size = UDim2.new(0, 30, 0, 30)
+	hideBtn.Position = UDim2.new(1, -40, 0, 13)
+	hideBtn.BackgroundColor3 = Color3.fromRGB(16, 12, 26)
+	hideBtn.TextColor3 = Color3.fromRGB(255, 110, 160)
+	hideBtn.Font = Enum.Font.GothamBold
+	hideBtn.TextSize = 14
+	hideBtn.Text = "✕"
+	hideBtn.Parent = header
+	Instance.new("UICorner", hideBtn).CornerRadius = UDim.new(0, 8)
+
+	local bodyContainer = Instance.new("Frame")
+	bodyContainer.Size = UDim2.new(1, 0, 1, -62)
+	bodyContainer.Position = UDim2.new(0, 0, 0, 62)
+	bodyContainer.BackgroundTransparency = 1
+	bodyContainer.Parent = mainFrame
+
+	local minimized = false
+	miniBtn.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		bodyContainer.Visible = not minimized
+		mainFrame.Size = minimized and UDim2.new(0, 504, 0, 56) or UDim2.new(0, 504, 0, 386)
+		miniBtn.Text = minimized and "+" or "-"
+	end)
+
+	hideBtn.MouseButton1Click:Connect(function() mainFrame.Visible = false end)
+	floatBtn.MouseButton1Click:Connect(function() mainFrame.Visible = not mainFrame.Visible end)
+
+	local tabBar = Instance.new("ScrollingFrame")
+	tabBar.Size = UDim2.new(0, 134, 1, -8)
+	tabBar.Position = UDim2.new(0, 10, 0, 0)
+	tabBar.BackgroundColor3 = Color3.fromRGB(18, 13, 30)
+	tabBar.BorderSizePixel = 0
+	tabBar.ScrollBarThickness = 3
+	tabBar.CanvasSize = UDim2.new(0, 0, 0, 250)
+	tabBar.Parent = bodyContainer
+	Instance.new("UICorner", tabBar).CornerRadius = UDim.new(0, 10)
+
+	local tabLayout = Instance.new("UIListLayout")
+	tabLayout.Padding = UDim.new(0, 5)
+	tabLayout.Parent = tabBar
+
+	local tabPad = Instance.new("UIPadding")
+	tabPad.PaddingTop = UDim.new(0, 8)
+	tabPad.PaddingLeft = UDim.new(0, 8)
+	tabPad.PaddingRight = UDim.new(0, 8)
+	tabPad.Parent = tabBar
+
+	local contentArea = Instance.new("Frame")
+	contentArea.Size = UDim2.new(1, -160, 1, -8)
+	contentArea.Position = UDim2.new(0, 150, 0, 0)
+	contentArea.BackgroundColor3 = Color3.fromRGB(18, 13, 30)
+	contentArea.BorderSizePixel = 0
+	contentArea.Parent = bodyContainer
+	Instance.new("UICorner", contentArea).CornerRadius = UDim.new(0, 10)
+
+	local pageCombat = Instance.new("ScrollingFrame")
+	pageCombat.Size = UDim2.new(1, 0, 1, 0)
+	pageCombat.BackgroundTransparency = 1
+	pageCombat.BorderSizePixel = 0
+	pageCombat.ScrollBarThickness = 4
+	pageCombat.CanvasSize = UDim2.new(0, 0, 0, 380)
+	pageCombat.Visible = true
+	pageCombat.Parent = contentArea
+
+	local pageOpt14 = Instance.new("ScrollingFrame")
+	pageOpt14.Size = UDim2.new(1, 0, 1, 0)
+	pageOpt14.BackgroundTransparency = 1
+	pageOpt14.BorderSizePixel = 0
+	pageOpt14.ScrollBarThickness = 4
+	pageOpt14.CanvasSize = UDim2.new(0, 0, 0, 320)
+	pageOpt14.Visible = false
+	pageOpt14.Parent = contentArea
+
+	local pageOpt20 = Instance.new("ScrollingFrame")
+	pageOpt20.Size = UDim2.new(1, 0, 1, 0)
+	pageOpt20.BackgroundTransparency = 1
+	pageOpt20.BorderSizePixel = 0
+	pageOpt20.ScrollBarThickness = 4
+	pageOpt20.CanvasSize = UDim2.new(0, 0, 0, 310)
+	pageOpt20.Visible = false
+	pageOpt20.Parent = contentArea
+
+	local pageOpt100 = Instance.new("ScrollingFrame")
+	pageOpt100.Size = UDim2.new(1, 0, 1, 0)
+	pageOpt100.BackgroundTransparency = 1
+	pageOpt100.BorderSizePixel = 0
+	pageOpt100.ScrollBarThickness = 4
+	pageOpt100.CanvasSize = UDim2.new(0, 0, 0, 520)
+	pageOpt100.Visible = false
+	pageOpt100.Parent = contentArea
+
+	local pageRadar = Instance.new("ScrollingFrame")
+	pageRadar.Size = UDim2.new(1, 0, 1, 0)
+	pageRadar.BackgroundTransparency = 1
+	pageRadar.BorderSizePixel = 0
+	pageRadar.ScrollBarThickness = 4
+	pageRadar.CanvasSize = UDim2.new(0, 0, 0, 420)
+	pageRadar.Visible = false
+	pageRadar.Parent = contentArea
+
+	local pageMisc = Instance.new("ScrollingFrame")
+	pageMisc.Size = UDim2.new(1, 0, 1, 0)
+	pageMisc.BackgroundTransparency = 1
+	pageMisc.BorderSizePixel = 0
+	pageMisc.ScrollBarThickness = 4
+	pageMisc.CanvasSize = UDim2.new(0, 0, 0, 360)
+	pageMisc.Visible = false
+	pageMisc.Parent = contentArea
+
+	local function CreateTabButton(text, active)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0, 32)
+		btn.BackgroundColor3 = active and Color3.fromRGB(185, 65, 255) or Color3.fromRGB(30, 21, 48)
+		btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(205, 190, 235)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 11
+		btn.Text = text
+		btn.Parent = tabBar
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+		return btn
+	end
+
+	local tab1 = CreateTabButton("⚔ ESP & Speed", true)
+	local tab2 = CreateTabButton("⚡ FixLag V1-14", false)
+	local tab3 = CreateTabButton("🔥 FixLag V15-20", false)
+	local tab4 = CreateTabButton("🚀 FixLag V21-100", false)
+	local tab5 = CreateTabButton("👁 Radar Quái", false)
+	local tab6 = CreateTabButton("🛠 Tiện Ích", false)
+
+	local function SwitchTab(idx)
+		pageCombat.Visible = (idx == 1)
+		pageOpt14.Visible = (idx == 2)
+		pageOpt20.Visible = (idx == 3)
+		pageOpt100.Visible = (idx == 4)
+		pageRadar.Visible = (idx == 5)
+		pageMisc.Visible = (idx == 6)
+
+		tab1.BackgroundColor3 = (idx == 1) and Color3.fromRGB(185, 65, 255) or Color3.fromRGB(30, 21, 48)
+		tab2.BackgroundColor3 = (idx == 2) and Color3.fromRGB(130, 105, 255) or Color3.fromRGB(30, 21, 48)
+		tab3.BackgroundColor3 = (idx == 3) and Color3.fromRGB(255, 85, 115) or Color3.fromRGB(30, 21, 48)
+		tab4.BackgroundColor3 = (idx == 4) and Color3.fromRGB(55, 185, 235) or Color3.fromRGB(30, 21, 48)
+		tab5.BackgroundColor3 = (idx == 5) and Color3.fromRGB(235, 65, 105) or Color3.fromRGB(30, 21, 48)
+		tab6.BackgroundColor3 = (idx == 6) and Color3.fromRGB(75, 195, 135) or Color3.fromRGB(30, 21, 48)
+	end
+
+	tab1.MouseButton1Click:Connect(function() SwitchTab(1) end)
+	tab2.MouseButton1Click:Connect(function() SwitchTab(2) end)
+	tab3.MouseButton1Click:Connect(function() SwitchTab(3) end)
+	tab4.MouseButton1Click:Connect(function() SwitchTab(4) end)
+	tab5.MouseButton1Click:Connect(function() SwitchTab(5) end)
+	tab6.MouseButton1Click:Connect(function() SwitchTab(6) end)
+
+	-- ---- TAB 1: AUTO WIN, ESP MONSTERS RIÊNG, ESP SURVIVOR & SPEED ----
+	local autoWinBtn = Instance.new("TextButton")
+	autoWinBtn.Size = UDim2.new(1, -20, 0, 38)
+	autoWinBtn.Position = UDim2.new(0, 10, 0, 8)
+	autoWinBtn.BackgroundColor3 = State.AutoWin and Color3.fromRGB(255, 135, 45) or Color3.fromRGB(40, 30, 60)
+	autoWinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	autoWinBtn.Font = Enum.Font.GothamBlack
+	autoWinBtn.TextSize = 12
+	autoWinBtn.Text = "🏆 Auto Win (Né Tele Quái & Chỗ Cao An Toàn): " .. (State.AutoWin and "ON" or "OFF")
+	autoWinBtn.Parent = pageCombat
+	Instance.new("UICorner", autoWinBtn).CornerRadius = UDim.new(0, 8)
+
+	local autoWinBadge = Instance.new("TextLabel")
+	autoWinBadge.Size = UDim2.new(1, -20, 0, 22)
+	autoWinBadge.Position = UDim2.new(0, 10, 0, 48)
+	autoWinBadge.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	autoWinBadge.TextColor3 = Color3.fromRGB(255, 210, 120)
+	autoWinBadge.Font = Enum.Font.GothamMedium
+	autoWinBadge.TextSize = 10
+	autoWinBadge.Text = autoWinStatusText
+	autoWinBadge.Parent = pageCombat
+	Instance.new("UICorner", autoWinBadge).CornerRadius = UDim.new(0, 6)
+
+	autoWinBtn.MouseButton1Click:Connect(function()
+		State.AutoWin = not State.AutoWin
+		autoWinBtn.Text = "🏆 Auto Win (Né Tele Quái & Chỗ Cao An Toàn): " .. (State.AutoWin and "ON" or "OFF")
+		autoWinBtn.BackgroundColor3 = State.AutoWin and Color3.fromRGB(255, 135, 45) or Color3.fromRGB(40, 30, 60)
+		if State.AutoWin then
+			StepAutoWin()
+		end
+		autoWinBadge.Text = autoWinStatusText
+	end)
+
+	local espMonsterBtn = Instance.new("TextButton")
+	espMonsterBtn.Size = UDim2.new(1, -20, 0, 36)
+	espMonsterBtn.Position = UDim2.new(0, 10, 0, 76)
+	espMonsterBtn.BackgroundColor3 = State.ESPMonsters and Color3.fromRGB(225, 50, 95) or Color3.fromRGB(40, 30, 60)
+	espMonsterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	espMonsterBtn.Font = Enum.Font.GothamBold
+	espMonsterBtn.TextSize = 12
+	espMonsterBtn.Text = "ESP Monsters (Riêng): " .. (State.ESPMonsters and "ON" or "OFF")
+	espMonsterBtn.Parent = pageCombat
+	Instance.new("UICorner", espMonsterBtn).CornerRadius = UDim.new(0, 8)
+
+	espMonsterBtn.MouseButton1Click:Connect(function()
+		State.ESPMonsters = not State.ESPMonsters
+		espMonsterBtn.Text = "ESP Monsters (Riêng): " .. (State.ESPMonsters and "ON" or "OFF")
+		espMonsterBtn.BackgroundColor3 = State.ESPMonsters and Color3.fromRGB(225, 50, 95) or Color3.fromRGB(40, 30, 60)
+		if not State.ESPMonsters then RemoveAllMonsterESP() end
+	end)
+
+	local espSurvivorBtn = Instance.new("TextButton")
+	espSurvivorBtn.Size = UDim2.new(1, -20, 0, 36)
+	espSurvivorBtn.Position = UDim2.new(0, 10, 0, 116)
+	espSurvivorBtn.BackgroundColor3 = State.ESPSurvivors and Color3.fromRGB(45, 165, 115) or Color3.fromRGB(40, 30, 60)
+	espSurvivorBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	espSurvivorBtn.Font = Enum.Font.GothamBold
+	espSurvivorBtn.TextSize = 12
+	espSurvivorBtn.Text = "ESP Survivors: " .. (State.ESPSurvivors and "ON" or "OFF")
+	espSurvivorBtn.Parent = pageCombat
+	Instance.new("UICorner", espSurvivorBtn).CornerRadius = UDim.new(0, 8)
+
+	espSurvivorBtn.MouseButton1Click:Connect(function()
+		State.ESPSurvivors = not State.ESPSurvivors
+		espSurvivorBtn.Text = "ESP Survivors: " .. (State.ESPSurvivors and "ON" or "OFF")
+		espSurvivorBtn.BackgroundColor3 = State.ESPSurvivors and Color3.fromRGB(45, 165, 115) or Color3.fromRGB(40, 30, 60)
+		if not State.ESPSurvivors then RemoveAllSurvivorESP() end
+	end)
+
+	local speedToggleBtn = Instance.new("TextButton")
+	speedToggleBtn.Size = UDim2.new(1, -20, 0, 36)
+	speedToggleBtn.Position = UDim2.new(0, 10, 0, 156)
+	speedToggleBtn.BackgroundColor3 = State.Speed and Color3.fromRGB(125, 70, 235) or Color3.fromRGB(40, 30, 60)
+	speedToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	speedToggleBtn.Font = Enum.Font.GothamBold
+	speedToggleBtn.TextSize = 12
+	speedToggleBtn.Text = "Custom Speed: " .. (State.Speed and "ON" or "OFF")
+	speedToggleBtn.Parent = pageCombat
+	Instance.new("UICorner", speedToggleBtn).CornerRadius = UDim.new(0, 8)
+
+	speedToggleBtn.MouseButton1Click:Connect(function()
+		State.Speed = not State.Speed
+		speedToggleBtn.Text = "Custom Speed: " .. (State.Speed and "ON" or "OFF")
+		speedToggleBtn.BackgroundColor3 = State.Speed and Color3.fromRGB(125, 70, 235) or Color3.fromRGB(40, 30, 60)
+	end)
+
+	local speedLabel = Instance.new("TextLabel")
+	speedLabel.Size = UDim2.new(1, -20, 0, 22)
+	speedLabel.Position = UDim2.new(0, 10, 0, 198)
+	speedLabel.BackgroundTransparency = 1
+	speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+	speedLabel.TextColor3 = Color3.fromRGB(220, 210, 255)
+	speedLabel.Font = Enum.Font.GothamBold
+	speedLabel.TextSize = 12
+	speedLabel.Text = "Nhập Speed mong muốn (Mặc định: 49):"
+	speedLabel.Parent = pageCombat
+
+	local speedBox = Instance.new("TextBox")
+	speedBox.Size = UDim2.new(1, -20, 0, 36)
+	speedBox.Position = UDim2.new(0, 10, 0, 222)
+	speedBox.BackgroundColor3 = Color3.fromRGB(28, 19, 46)
+	speedBox.TextColor3 = Color3.fromRGB(120, 255, 210)
+	speedBox.PlaceholderText = "Nhập số (VD: 49)"
+	speedBox.Font = Enum.Font.GothamBold
+	speedBox.TextSize = 14
+	speedBox.Text = tostring(State.WalkSpeed)
+	speedBox.ClearTextOnFocus = false
+	speedBox.Parent = pageCombat
+	Instance.new("UICorner", speedBox).CornerRadius = UDim.new(0, 8)
+
+	local speedStroke = Instance.new("UIStroke")
+	speedStroke.Color = Color3.fromRGB(190, 75, 255)
+	speedStroke.Thickness = 1.2
+	speedStroke.Parent = speedBox
+
+	speedBox.FocusLost:Connect(function()
+		local num = tonumber(speedBox.Text)
+		if num and num > 0 then
+			State.WalkSpeed = num
+			speedBox.Text = tostring(num)
+		else
+			speedBox.Text = tostring(State.WalkSpeed)
+		end
+	end)
+
+	local ver14Buttons = {}
+	local ver20Buttons = {}
+	local tier100Buttons = {}
+	local desc14, desc20, desc100, current100Badge
+
+	local function RefreshAllFixLagUI()
+		for v = 1, 14 do
+			local b = ver14Buttons[v]
+			if b then
+				local active = State.FixLagEnabled and (State.FixLagVersion == v)
+				b.BackgroundColor3 = active and Color3.fromRGB(45, 205, 130) or Color3.fromRGB(32, 22, 52)
+				b.TextColor3 = Color3.fromRGB(255, 255, 255)
+			end
+		end
+		for v = 15, 20 do
+			local b = ver20Buttons[v]
+			if b then
+				local active = State.FixLagEnabled and (State.FixLagVersion == v)
+				b.BackgroundColor3 = active and Color3.fromRGB(45, 205, 130) or Color3.fromRGB(32, 22, 52)
+				b.TextColor3 = Color3.fromRGB(255, 255, 255)
+			end
+		end
+		for _, item in ipairs(tier100Buttons) do
+			local active = State.FixLagEnabled and (State.FixLagVersion == item.ver)
+			item.btn.BackgroundColor3 = active and Color3.fromRGB(45, 205, 130) or Color3.fromRGB(32, 22, 52)
+			item.btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		end
+
+		if desc14 then
+			desc14.Text = (State.FixLagVersion <= 14 and GetVersionDescription(State.FixLagVersion)) or "Chọn V1 - V14 (không tắt nhạc, quét nhẹ ít lag)."
+		end
+		if desc20 then
+			desc20.Text = (State.FixLagVersion >= 15 and State.FixLagVersion <= 20 and GetVersionDescription(State.FixLagVersion)) or "Chọn V15 - V20 (không tắt nhạc, quét nhẹ ít lag)."
+		end
+		if current100Badge then
+			local displayVer = math.clamp(State.FixLagVersion, 20, 100)
+			current100Badge.Text = "Cấp hiện tại: V" .. tostring(State.FixLagVersion) .. (State.FixLagEnabled and " [ĐANG BẬT - GIỮ NHẠC]" or " [TẮT]")
+			if desc100 then
+				desc100.Text = GetVersionDescription(displayVer)
+			end
+		end
+	end
+
+	-- ---- TAB 2: FIXLAG V1 - V14 ----
+	local t14 = Instance.new("TextLabel")
+	t14.Size = UDim2.new(1, -20, 0, 22)
+	t14.Position = UDim2.new(0, 10, 0, 8)
+	t14.BackgroundTransparency = 1
+	t14.TextXAlignment = Enum.TextXAlignment.Left
+	t14.TextColor3 = Color3.fromRGB(215, 145, 255)
+	t14.Font = Enum.Font.GothamBold
+	t14.TextSize = 12
+	t14.Text = "FixLag V1 - V14 (Không Tắt Nhạc • Ít Lag):"
+	t14.Parent = pageOpt14
+
+	local grid14 = Instance.new("Frame")
+	grid14.Size = UDim2.new(1, -20, 0, 112)
+	grid14.Position = UDim2.new(0, 10, 0, 32)
+	grid14.BackgroundTransparency = 1
+	grid14.Parent = pageOpt14
+
+	local gl14 = Instance.new("UIGridLayout")
+	gl14.CellSize = UDim2.new(0, 56, 0, 32)
+	gl14.CellPadding = UDim2.new(0, 5, 0, 5)
+	gl14.Parent = grid14
+
+	for v = 1, 14 do
+		local vBtn = Instance.new("TextButton")
+		vBtn.Font = Enum.Font.GothamBold
+		vBtn.TextSize = 11
+		vBtn.Text = "V" .. tostring(v)
+		vBtn.Parent = grid14
+		Instance.new("UICorner", vBtn).CornerRadius = UDim.new(0, 6)
+		ver14Buttons[v] = vBtn
+
+		vBtn.MouseButton1Click:Connect(function()
+			ApplyFixLagVersion(v)
+			RefreshAllFixLagUI()
+		end)
+	end
+
+	desc14 = Instance.new("TextLabel")
+	desc14.Size = UDim2.new(1, -20, 0, 54)
+	desc14.Position = UDim2.new(0, 10, 0, 152)
+	desc14.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	desc14.TextColor3 = Color3.fromRGB(150, 255, 220)
+	desc14.Font = Enum.Font.GothamMedium
+	desc14.TextSize = 11
+	desc14.TextWrapped = true
+	desc14.Parent = pageOpt14
+	Instance.new("UICorner", desc14).CornerRadius = UDim.new(0, 8)
+
+	local fpsToggleBtn = Instance.new("TextButton")
+	fpsToggleBtn.Size = UDim2.new(1, -20, 0, 38)
+	fpsToggleBtn.Position = UDim2.new(0, 10, 0, 214)
+	fpsToggleBtn.BackgroundColor3 = State.ShowFPS and Color3.fromRGB(125, 70, 235) or Color3.fromRGB(40, 30, 60)
+	fpsToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	fpsToggleBtn.Font = Enum.Font.GothamBold
+	fpsToggleBtn.TextSize = 12
+	fpsToggleBtn.Text = "Hiện FPS Người Chơi: " .. (State.ShowFPS and "ON" or "OFF")
+	fpsToggleBtn.Parent = pageOpt14
+	Instance.new("UICorner", fpsToggleBtn).CornerRadius = UDim.new(0, 8)
+
+	fpsToggleBtn.MouseButton1Click:Connect(function()
+		State.ShowFPS = not State.ShowFPS
+		fpsToggleBtn.Text = "Hiện FPS Người Chơi: " .. (State.ShowFPS and "ON" or "OFF")
+		fpsToggleBtn.BackgroundColor3 = State.ShowFPS and Color3.fromRGB(125, 70, 235) or Color3.fromRGB(40, 30, 60)
+		fpsLabel.Visible = State.ShowFPS
+	end)
+
+	-- ---- TAB 3: FIXLAG V15 - V20 ----
+	local t20 = Instance.new("TextLabel")
+	t20.Size = UDim2.new(1, -20, 0, 22)
+	t20.Position = UDim2.new(0, 10, 0, 8)
+	t20.BackgroundTransparency = 1
+	t20.TextXAlignment = Enum.TextXAlignment.Left
+	t20.TextColor3 = Color3.fromRGB(255, 115, 145)
+	t20.Font = Enum.Font.GothamBold
+	t20.TextSize = 12
+	t20.Text = "FixLag V15 - V20 (Không Tắt Nhạc • Ít Lag):"
+	t20.Parent = pageOpt20
+
+	local grid20 = Instance.new("Frame")
+	grid20.Size = UDim2.new(1, -20, 0, 76)
+	grid20.Position = UDim2.new(0, 10, 0, 32)
+	grid20.BackgroundTransparency = 1
+	grid20.Parent = pageOpt20
+
+	local gl20 = Instance.new("UIGridLayout")
+	gl20.CellSize = UDim2.new(0, 88, 0, 34)
+	gl20.CellPadding = UDim2.new(0, 6, 0, 6)
+	gl20.Parent = grid20
+
+	for v = 15, 20 do
+		local vBtn = Instance.new("TextButton")
+		vBtn.Font = Enum.Font.GothamBold
+		vBtn.TextSize = 12
+		vBtn.Text = "V" .. tostring(v)
+		vBtn.Parent = grid20
+		Instance.new("UICorner", vBtn).CornerRadius = UDim.new(0, 6)
+		ver20Buttons[v] = vBtn
+
+		vBtn.MouseButton1Click:Connect(function()
+			ApplyFixLagVersion(v)
+			RefreshAllFixLagUI()
+		end)
+	end
+
+	desc20 = Instance.new("TextLabel")
+	desc20.Size = UDim2.new(1, -20, 0, 56)
+	desc20.Position = UDim2.new(0, 10, 0, 116)
+	desc20.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	desc20.TextColor3 = Color3.fromRGB(255, 215, 145)
+	desc20.Font = Enum.Font.GothamMedium
+	desc20.TextSize = 11
+	desc20.TextWrapped = true
+	desc20.Parent = pageOpt20
+	Instance.new("UICorner", desc20).CornerRadius = UDim.new(0, 8)
+
+	local render3DBtn = Instance.new("TextButton")
+	render3DBtn.Size = UDim2.new(1, -20, 0, 40)
+	render3DBtn.Position = UDim2.new(0, 10, 0, 180)
+	render3DBtn.BackgroundColor3 = Color3.fromRGB(65, 145, 225)
+	render3DBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	render3DBtn.Font = Enum.Font.GothamBold
+	render3DBtn.TextSize = 12
+	render3DBtn.Text = "3D Render (V20): ON"
+	render3DBtn.Parent = pageOpt20
+	Instance.new("UICorner", render3DBtn).CornerRadius = UDim.new(0, 8)
+
+	render3DBtn.MouseButton1Click:Connect(function()
+		State.Render3D = not State.Render3D
+		pcall(function()
+			RunService:Set3dRenderingEnabled(State.Render3D)
+		end)
+		render3DBtn.Text = "3D Render (V20): " .. (State.Render3D and "ON" or "OFF (Siêu Mượt)")
+		render3DBtn.BackgroundColor3 = State.Render3D and Color3.fromRGB(65, 145, 225) or Color3.fromRGB(220, 75, 95)
+	end)
+
+	-- ---- TAB 4: FIXLAG V20 -> V100 ----
+	local t100 = Instance.new("TextLabel")
+	t100.Size = UDim2.new(1, -20, 0, 22)
+	t100.Position = UDim2.new(0, 10, 0, 8)
+	t100.BackgroundTransparency = 1
+	t100.TextXAlignment = Enum.TextXAlignment.Left
+	t100.TextColor3 = Color3.fromRGB(115, 225, 255)
+	t100.Font = Enum.Font.GothamBold
+	t100.TextSize = 12
+	t100.Text = "FixLag V20 -> V100 (Giữ Nhạc • Ít Lag):"
+	t100.Parent = pageOpt100
+
+	current100Badge = Instance.new("TextLabel")
+	current100Badge.Size = UDim2.new(1, -20, 0, 26)
+	current100Badge.Position = UDim2.new(0, 10, 0, 32)
+	current100Badge.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	current100Badge.TextColor3 = Color3.fromRGB(130, 255, 210)
+	current100Badge.Font = Enum.Font.GothamBold
+	current100Badge.TextSize = 11
+	current100Badge.Text = "Cấp hiện tại: V20"
+	current100Badge.Parent = pageOpt100
+	Instance.new("UICorner", current100Badge).CornerRadius = UDim.new(0, 6)
+
+	local stepRow = Instance.new("Frame")
+	stepRow.Size = UDim2.new(1, -20, 0, 34)
+	stepRow.Position = UDim2.new(0, 10, 0, 64)
+	stepRow.BackgroundTransparency = 1
+	stepRow.Parent = pageOpt100
+
+	local minus5Btn = Instance.new("TextButton")
+	minus5Btn.Size = UDim2.new(0, 58, 1, 0)
+	minus5Btn.Position = UDim2.new(0, 0, 0, 0)
+	minus5Btn.BackgroundColor3 = Color3.fromRGB(48, 30, 76)
+	minus5Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	minus5Btn.Font = Enum.Font.GothamBold
+	minus5Btn.TextSize = 12
+	minus5Btn.Text = "-5 V"
+	minus5Btn.Parent = stepRow
+	Instance.new("UICorner", minus5Btn).CornerRadius = UDim.new(0, 6)
+
+	local verInputBox = Instance.new("TextBox")
+	verInputBox.Size = UDim2.new(1, -132, 1, 0)
+	verInputBox.Position = UDim2.new(0, 66, 0, 0)
+	verInputBox.BackgroundColor3 = Color3.fromRGB(28, 19, 46)
+	verInputBox.TextColor3 = Color3.fromRGB(255, 225, 130)
+	verInputBox.PlaceholderText = "Nhập 20 - 100"
+	verInputBox.Font = Enum.Font.GothamBold
+	verInputBox.TextSize = 12
+	verInputBox.Text = "20"
+	verInputBox.ClearTextOnFocus = false
+	verInputBox.Parent = stepRow
+	Instance.new("UICorner", verInputBox).CornerRadius = UDim.new(0, 6)
+
+	local plus5Btn = Instance.new("TextButton")
+	plus5Btn.Size = UDim2.new(0, 58, 1, 0)
+	plus5Btn.Position = UDim2.new(1, -58, 0, 0)
+	plus5Btn.BackgroundColor3 = Color3.fromRGB(48, 30, 76)
+	plus5Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	plus5Btn.Font = Enum.Font.GothamBold
+	plus5Btn.TextSize = 12
+	plus5Btn.Text = "+5 V"
+	plus5Btn.Parent = stepRow
+	Instance.new("UICorner", plus5Btn).CornerRadius = UDim.new(0, 6)
+
+	local function Select100Ver(v)
+		local clamped = math.clamp(tonumber(v) or 20, 20, 100)
+		verInputBox.Text = tostring(clamped)
+		ApplyFixLagVersion(clamped)
+		RefreshAllFixLagUI()
+	end
+
+	minus5Btn.MouseButton1Click:Connect(function()
+		Select100Ver(math.max(20, (tonumber(verInputBox.Text) or State.FixLagVersion) - 5))
+	end)
+
+	plus5Btn.MouseButton1Click:Connect(function()
+		Select100Ver(math.min(100, (tonumber(verInputBox.Text) or State.FixLagVersion) + 5))
+	end)
+
+	verInputBox.FocusLost:Connect(function()
+		local num = tonumber(verInputBox.Text)
+		if num then
+			Select100Ver(num)
+		else
+			verInputBox.Text = tostring(math.clamp(State.FixLagVersion, 20, 100))
+		end
+	end)
+
+	local grid100 = Instance.new("Frame")
+	grid100.Size = UDim2.new(1, -20, 0, 210)
+	grid100.Position = UDim2.new(0, 10, 0, 104)
+	grid100.BackgroundTransparency = 1
+	grid100.Parent = pageOpt100
+
+	local gl100 = Instance.new("UIGridLayout")
+	gl100.CellSize = UDim2.new(0, 68, 0, 32)
+	gl100.CellPadding = UDim2.new(0, 5, 0, 5)
+	gl100.Parent = grid100
+
+	local milestones100 = { 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 }
+	for _, mVer in ipairs(milestones100) do
+		local mBtn = Instance.new("TextButton")
+		mBtn.Font = Enum.Font.GothamBold
+		mBtn.TextSize = 11
+		mBtn.Text = "V" .. tostring(mVer)
+		mBtn.Parent = grid100
+		Instance.new("UICorner", mBtn).CornerRadius = UDim.new(0, 6)
+		table.insert(tier100Buttons, { ver = mVer, btn = mBtn })
+
+		mBtn.MouseButton1Click:Connect(function()
+			Select100Ver(mVer)
+		end)
+	end
+
+	desc100 = Instance.new("TextLabel")
+	desc100.Size = UDim2.new(1, -20, 0, 66)
+	desc100.Position = UDim2.new(0, 10, 0, 322)
+	desc100.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	desc100.TextColor3 = Color3.fromRGB(165, 240, 255)
+	desc100.Font = Enum.Font.GothamMedium
+	desc100.TextSize = 11
+	desc100.TextWrapped = true
+	desc100.Parent = pageOpt100
+	Instance.new("UICorner", desc100).CornerRadius = UDim.new(0, 8)
+
+	local max100Btn = Instance.new("TextButton")
+	max100Btn.Size = UDim2.new(1, -20, 0, 38)
+	max100Btn.Position = UDim2.new(0, 10, 0, 396)
+	max100Btn.BackgroundColor3 = Color3.fromRGB(215, 55, 115)
+	max100Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	max100Btn.Font = Enum.Font.GothamBold
+	max100Btn.TextSize = 12
+	max100Btn.Text = "⚡ BẬT FIXLAG V100 (GIỮ NHẠC • ÍT LAG)"
+	max100Btn.Parent = pageOpt100
+	Instance.new("UICorner", max100Btn).CornerRadius = UDim.new(0, 8)
+
+	max100Btn.MouseButton1Click:Connect(function()
+		Select100Ver(100)
+	end)
+
+	-- ---- TAB 5: RADAR QUÁI ----
+	local radarHead = Instance.new("TextLabel")
+	radarHead.Size = UDim2.new(1, -20, 0, 24)
+	radarHead.Position = UDim2.new(0, 10, 0, 10)
+	radarHead.BackgroundTransparency = 1
+	radarHead.TextXAlignment = Enum.TextXAlignment.Left
+	radarHead.TextColor3 = Color3.fromRGB(255, 105, 145)
+	radarHead.Font = Enum.Font.GothamBold
+	radarHead.TextSize = 12
+	radarHead.Text = "Radar Monster & Entity (Không Bị Ẩn):"
+	radarHead.Parent = pageRadar
+
+	local lookMonsterBtn = Instance.new("TextButton")
+	lookMonsterBtn.Size = UDim2.new(1, -20, 0, 36)
+	lookMonsterBtn.Position = UDim2.new(0, 10, 0, 38)
+	lookMonsterBtn.BackgroundColor3 = Color3.fromRGB(215, 55, 105)
+	lookMonsterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	lookMonsterBtn.Font = Enum.Font.GothamBold
+	lookMonsterBtn.TextSize = 12
+	lookMonsterBtn.Text = "🎯 Xoay Camera Về Quái Gần Nhất"
+	lookMonsterBtn.Parent = pageRadar
+	Instance.new("UICorner", lookMonsterBtn).CornerRadius = UDim.new(0, 8)
+
+	lookMonsterBtn.MouseButton1Click:Connect(function()
+		FaceNearestMonster()
+	end)
+
+	local radarListBox = Instance.new("TextLabel")
+	radarListBox.Size = UDim2.new(1, -20, 0, 280)
+	radarListBox.Position = UDim2.new(0, 10, 0, 82)
+	radarListBox.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	radarListBox.TextColor3 = Color3.fromRGB(235, 230, 255)
+	radarListBox.Font = Enum.Font.GothamMedium
+	radarListBox.TextSize = 11
+	radarListBox.TextXAlignment = Enum.TextXAlignment.Left
+	radarListBox.TextYAlignment = Enum.TextYAlignment.Top
+	radarListBox.TextWrapped = true
+	radarListBox.Text = "Đang quét Monster..."
+	radarListBox.Parent = pageRadar
+	Instance.new("UICorner", radarListBox).CornerRadius = UDim.new(0, 8)
+
+	-- ---- TAB 6: TIỆN ÍCH ----
+	local pastefyBtn = Instance.new("TextButton")
+	pastefyBtn.Size = UDim2.new(1, -20, 0, 40)
+	pastefyBtn.Position = UDim2.new(0, 10, 0, 10)
+	pastefyBtn.BackgroundColor3 = Color3.fromRGB(185, 65, 255)
+	pastefyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	pastefyBtn.Font = Enum.Font.GothamBlack
+	pastefyBtn.TextSize = 12
+	pastefyBtn.Text = "📜 CHẠY PASTEFY SCRIPT (SeieJNmC)"
+	pastefyBtn.Parent = pageMisc
+	Instance.new("UICorner", pastefyBtn).CornerRadius = UDim.new(0, 8)
+
+	local pastefyStatus = Instance.new("TextLabel")
+	pastefyStatus.Size = UDim2.new(1, -20, 0, 26)
+	pastefyStatus.Position = UDim2.new(0, 10, 0, 54)
+	pastefyStatus.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
+	pastefyStatus.TextColor3 = Color3.fromRGB(205, 195, 235)
+	pastefyStatus.Font = Enum.Font.GothamMedium
+	pastefyStatus.TextSize = 10
+	pastefyStatus.TextWrapped = true
+	pastefyStatus.Text = "URL: " .. PASTEFY_RAW_URL
+	pastefyStatus.Parent = pageMisc
+	Instance.new("UICorner", pastefyStatus).CornerRadius = UDim.new(0, 6)
+
+	pastefyBtn.MouseButton1Click:Connect(function()
+		ExecutePastefyScript(function(msg, col)
+			if pastefyStatus and pastefyStatus.Parent then
+				pastefyStatus.Text = msg
+				pastefyStatus.TextColor3 = col
+			end
+		end)
+	end)
+
+	local afkBtn = Instance.new("TextButton")
+	afkBtn.Size = UDim2.new(1, -20, 0, 38)
+	afkBtn.Position = UDim2.new(0, 10, 0, 88)
+	afkBtn.BackgroundColor3 = State.AntiAFK and Color3.fromRGB(55, 175, 125) or Color3.fromRGB(40, 30, 60)
+	afkBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	afkBtn.Font = Enum.Font.GothamBold
+	afkBtn.TextSize = 12
+	afkBtn.Text = "Chống Treo Máy (Anti-AFK): " .. (State.AntiAFK and "ON" or "OFF")
+	afkBtn.Parent = pageMisc
+	Instance.new("UICorner", afkBtn).CornerRadius = UDim.new(0, 8)
+
+	afkBtn.MouseButton1Click:Connect(function()
+		State.AntiAFK = not State.AntiAFK
+		afkBtn.Text = "Chống Treo Máy (Anti-AFK): " .. (State.AntiAFK and "ON" or "OFF")
+		afkBtn.BackgroundColor3 = State.AntiAFK and Color3.fromRGB(55, 175, 125) or Color3.fromRGB(40, 30, 60)
+	end)
+
+	local miscRenderBtn = Instance.new("TextButton")
+	miscRenderBtn.Size = UDim2.new(1, -20, 0, 38)
+	miscRenderBtn.Position = UDim2.new(0, 10, 0, 132)
+	miscRenderBtn.BackgroundColor3 = Color3.fromRGB(65, 145, 225)
+	miscRenderBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	miscRenderBtn.Font = Enum.Font.GothamBold
+	miscRenderBtn.TextSize = 12
+	miscRenderBtn.Text = "3D Render: ON"
+	miscRenderBtn.Parent = pageMisc
+	Instance.new("UICorner", miscRenderBtn).CornerRadius = UDim.new(0, 8)
+
+	miscRenderBtn.MouseButton1Click:Connect(function()
+		State.Render3D = not State.Render3D
+		pcall(function()
+			RunService:Set3dRenderingEnabled(State.Render3D)
+		end)
+		miscRenderBtn.Text = "3D Render: " .. (State.Render3D and "ON" or "OFF (Siêu Mượt)")
+		miscRenderBtn.BackgroundColor3 = State.Render3D and Color3.fromRGB(65, 145, 225) or Color3.fromRGB(220, 75, 95)
+	end)
+
+	local stopAutoFixBtn = Instance.new("TextButton")
+	stopAutoFixBtn.Size = UDim2.new(1, -20, 0, 38)
+	stopAutoFixBtn.Position = UDim2.new(0, 10, 0, 176)
+	stopAutoFixBtn.BackgroundColor3 = Color3.fromRGB(145, 65, 95)
+	stopAutoFixBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	stopAutoFixBtn.Font = Enum.Font.GothamBold
+	stopAutoFixBtn.TextSize = 12
+	stopAutoFixBtn.Text = "⏸ Tạm Dừng Auto-Clean FixLag"
+	stopAutoFixBtn.Parent = pageMisc
+	Instance.new("UICorner", stopAutoFixBtn).CornerRadius = UDim.new(0, 8)
+
+	stopAutoFixBtn.MouseButton1Click:Connect(function()
+		DisableFixLagListenersOnly()
+		RefreshAllFixLagUI()
+	end)
+
+	RefreshAllFixLagUI()
+
+	-- Vòng lặp Auto Win (chống Monster kéo/tele tới người chơi khác & giữ chỗ cao an toàn không bị chết)
+	task.spawn(function()
+		while screenGui.Parent do
+			if State.AutoWin then
+				pcall(function()
+					StepAutoWin()
+					if autoWinBadge and autoWinBadge.Parent then
+						autoWinBadge.Text = autoWinStatusText
+					end
+				end)
+			end
+			task.wait(0.25)
+		end
+	end)
+
+	-- Vòng lặp Radar Quái (cập nhật mỗi 0.75s cho nhẹ máy)
+	task.spawn(function()
+		while screenGui.Parent do
+			if pageRadar.Visible then
+				pcall(function()
+					local monsters = GetTrackedMonsters()
+					if #monsters == 0 then
+						radarListBox.Text = "  Không phát hiện Monster nào quanh map."
+					else
+						local lines = {}
+						for i = 1, math.min(#monsters, 12) do
+							local m = monsters[i]
+							local tag = (m.dist < 45) and "⚠ NGUY HIỂM" or "An toàn"
+							table.insert(lines, string.format("  %d. %s — %d studs [%s]", i, m.name, m.dist, tag))
+						end
+						radarListBox.Text = "\n" .. table.concat(lines, "\n")
+					end
+				end)
+			end
+			task.wait(0.75)
+		end
+	end)
+
+	-- Vòng lặp ESP Monsters Riêng & ESP Survivors (cập nhật mỗi 0.75s)
+	task.spawn(function()
+		while screenGui.Parent do
+			task.wait(0.75)
+			pcall(function()
+				if State.ESPMonsters then
+					for _, p in ipairs(Players:GetPlayers()) do
+						if p ~= LocalPlayer and p.Character then
+							local hum = p.Character:FindFirstChildOfClass("Humanoid")
+							if hum and hum.Health > 0 and IsMonsterCharacter(p.Character) then
+								EnsureMonsterESPOnModel(p.Character, p.Name)
+							end
+						end
+					end
+					for _, m in ipairs(GetTrackedMonsters()) do
+						if not Players:GetPlayerFromCharacter(m.model) then
+							EnsureMonsterESPOnModel(m.model, m.name)
+						end
+					end
+				else
+					RemoveAllMonsterESP()
+				end
+
+				if State.ESPSurvivors then
+					for _, p in ipairs(Players:GetPlayers()) do
+						if p ~= LocalPlayer and p.Character then
+							local hum = p.Character:FindFirstChildOfClass("Humanoid")
+							if hum and hum.Health > 0 and not IsMonsterCharacter(p.Character) then
+								EnsureSurvivorESPOnChar(p.Character, p.Name)
+							end
+						end
+					end
+				else
+					RemoveAllSurvivorESP()
+				end
+			end)
+		end
+	end)
+
+	-- Vòng lặp Speed (Mặc định 49)
+	RunService.Heartbeat:Connect(function()
+		if not screenGui.Parent then return end
+		if State.Speed then
+			pcall(function()
+				local char = LocalPlayer.Character
+				if char then
+					local hum = char:FindFirstChildOfClass("Humanoid")
+					if hum and hum.WalkSpeed ~= State.WalkSpeed then
+						hum.WalkSpeed = State.WalkSpeed
+					end
+				end
+			end)
+		end
+	end)
+end
+
+OpenNocturneOniMenu()
+print("[✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦] Đã tải bản Auto Win, giữ nhạc, ít lag & có Pastefy!")
