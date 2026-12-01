@@ -1,7 +1,7 @@
 -- =========================================================================
 -- ✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦ - LETHAL APE (LATEST MAIN MENU)
--- No Key | RGB Rainbow Stroke | Draggable Floating Button | UTC+7 Clock
--- Auto Win (Anti-Monster Pull/Tele to Players + Safe High-Ground No-Death)
+-- No Key | RGB Rainbow Stroke | Draggable 4-Way (Touch & Mouse) | UTC+7 Clock
+-- Auto Win (Safe Ground Level Spot When AFK - No High Ground Death)
 -- FixLag V1-14, V15-20 & V21-100 (No Sound Mute, Low-Lag Chunk Scan)
 -- Pastefy Loader Included | Monster Radar | Anti-AFK | ESP Monsters Riêng
 -- =========================================================================
@@ -75,7 +75,7 @@ end
 
 -- Anti-AFK tự động
 LocalPlayer.Idled:Connect(function()
-	if State.AntiAFK then
+	if State.AntiAFK or State.AutoWin then
 		pcall(function()
 			VirtualUser:CaptureController()
 			VirtualUser:ClickButton2(Vector2.new())
@@ -108,35 +108,34 @@ local function GetUIParent()
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
+-- Kéo 4 chiều (lên xuống, trái phải) mượt cho cả Mouse và Touch
 local function MakeDraggable(guiObject, dragHandle)
 	dragHandle = dragHandle or guiObject
+	dragHandle.Active = true
 	local dragging = false
-	local dragInput = nil
 	local dragStart = Vector2.zero
 	local startPos = guiObject.Position
 
 	dragHandle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			dragStart = input.Position
 			startPos = guiObject.Position
 
-			input.Changed:Connect(function()
+			local conn
+			conn = input.Changed:Connect(function()
 				if input.UserInputState == Enum.UserInputState.End then
 					dragging = false
+					if conn then
+						conn:Disconnect()
+					end
 				end
 			end)
 		end
 	end)
 
-	dragHandle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-
 	UserInputService.InputChanged:Connect(function(input)
-		if dragging and input == dragInput then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local delta = input.Position - dragStart
 			guiObject.Position = UDim2.new(
 				startPos.X.Scale,
@@ -148,7 +147,7 @@ local function MakeDraggable(guiObject, dragHandle)
 	end)
 end
 
--- ==================== BỘ ĐẾM FPS NGƯỜI CHƠI ====================
+-- ==================== BỘ ĐẾM FPS NGƯỜI CHƠI (KÉO LÊN XUỐNG TRÁI PHẢI ĐƯỢC) ====================
 local fpsGui = Instance.new("ScreenGui")
 fpsGui.Name = "LethalApe_FPSDisplay"
 fpsGui.ResetOnSpawn = false
@@ -172,6 +171,8 @@ fpsStroke.Color = Color3.fromRGB(190, 75, 255)
 fpsStroke.Thickness = 1.2
 fpsStroke.Transparency = 0.35
 fpsStroke.Parent = fpsLabel
+
+MakeDraggable(fpsLabel, fpsLabel)
 
 do
 	local frameCount = 0
@@ -301,13 +302,18 @@ local function FaceNearestMonster()
 	end
 end
 
--- ==================== AUTO WIN: CHỐNG MONSTER KÉO/TELE TỚI NGƯỜI CHƠI KHÁC & LÊN CHỖ AN TOÀN KHÔNG CHẾT ====================
+-- ==================== AUTO WIN: CHỖ AN TOÀN NGANG MẶT ĐẤT (KHÔNG LÊN CHỖ CAO TRÁNH CHẾT) ====================
 local prevPlayerPos = {}
+local afkSafeSpot = nil
 local autoWinStatusText = "Auto Win: Đang tắt"
 
-local function IsSafeFromFallOrKill(pos)
+local function IsSafeGroundSpot(pos, refY)
 	if not pos then return false end
-	if pos.Y < (Workspace.FallenPartsDestroyHeight + 25) then
+	if pos.Y < (Workspace.FallenPartsDestroyHeight + 20) then
+		return false
+	end
+	-- Không cho phép lên chỗ cao hơn nhiều để tránh bị chết
+	if refY and pos.Y > (refY + 4.5) then
 		return false
 	end
 
@@ -324,8 +330,7 @@ local function IsSafeFromFallOrKill(pos)
 	end
 	rayParams.FilterDescendantsInstances = ignoreList
 
-	-- Kiểm tra có mặt sàn/kệ vững chắc phía dưới để không rơi xuống chỗ chết
-	local downRay = Workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -140, 0), rayParams)
+	local downRay = Workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -35, 0), rayParams)
 	if not downRay or not downRay.Instance or not downRay.Instance.CanCollide then
 		return false
 	end
@@ -334,14 +339,15 @@ local function IsSafeFromFallOrKill(pos)
 	if string.find(lowerName, "kill", 1, true)
 		or string.find(lowerName, "lava", 1, true)
 		or string.find(lowerName, "void", 1, true)
-		or string.find(lowerName, "death", 1, true) then
+		or string.find(lowerName, "death", 1, true)
+		or string.find(lowerName, "acid", 1, true) then
 		return false
 	end
 
 	return true
 end
 
-local function FindSafeHighSpotNear(originPos, monsters)
+local function FindSafeGroundSpotNear(originPos, monsters)
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	local ignoreList = {}
@@ -357,36 +363,30 @@ local function FindSafeHighSpotNear(originPos, monsters)
 
 	local candidates = {}
 
-	-- 1. Thử dò điểm cao phía trên vị trí hiện tại (kệ/mái/chỗ cao an toàn không bị quái chạm)
-	local upRay = Workspace:Raycast(originPos + Vector3.new(0, 2, 0), Vector3.new(0, 55, 0), rayParams)
-	if upRay and upRay.Instance and upRay.Instance.CanCollide then
-		local topY = upRay.Position.Y - 3.5
-		local candidatePos = Vector3.new(originPos.X, math.max(originPos.Y + 12, topY), originPos.Z)
-		if IsSafeFromFallOrKill(candidatePos) then
-			table.insert(candidates, candidatePos)
-		end
-	end
-
-	-- 2. Thử các hướng quanh khu vực hiện tại & nâng độ cao an toàn
+	-- Dò các vị trí ngang mặt đất xung quanh (không dò lên trên cao để tránh chết)
 	local offsets = {
-		Vector3.new(0, 16, 0),
-		Vector3.new(28, 14, 0),
-		Vector3.new(-28, 14, 0),
-		Vector3.new(0, 14, 28),
-		Vector3.new(0, 14, -28),
-		Vector3.new(36, 18, 36),
-		Vector3.new(-36, 18, 36),
-		Vector3.new(36, 18, -36),
-		Vector3.new(-36, 18, -36),
+		Vector3.new(0, 0, 0),
+		Vector3.new(24, 0, 0),
+		Vector3.new(-24, 0, 0),
+		Vector3.new(0, 0, 24),
+		Vector3.new(0, 0, -24),
+		Vector3.new(28, 0, 28),
+		Vector3.new(-28, 0, 28),
+		Vector3.new(28, 0, -28),
+		Vector3.new(-28, 0, -28),
+		Vector3.new(42, 0, 0),
+		Vector3.new(-42, 0, 0),
+		Vector3.new(0, 0, 42),
+		Vector3.new(0, 0, -42),
 	}
 
 	for _, off in ipairs(offsets) do
-		local testXZ = originPos + Vector3.new(off.X, 24, off.Z)
-		local groundHit = Workspace:Raycast(testXZ, Vector3.new(0, -120, 0), rayParams)
+		local probeStart = Vector3.new(originPos.X + off.X, originPos.Y + 3.5, originPos.Z + off.Z)
+		local groundHit = Workspace:Raycast(probeStart, Vector3.new(0, -24, 0), rayParams)
 		if groundHit and groundHit.Instance and groundHit.Instance.CanCollide then
-			local safePos = groundHit.Position + Vector3.new(0, 4.5 + math.max(0, off.Y - 8), 0)
-			if IsSafeFromFallOrKill(safePos) then
-				table.insert(candidates, safePos)
+			local groundPos = groundHit.Position + Vector3.new(0, 3.2, 0)
+			if IsSafeGroundSpot(groundPos, originPos.Y) then
+				table.insert(candidates, groundPos)
 			end
 		end
 	end
@@ -402,8 +402,9 @@ local function FindSafeHighSpotNear(originPos, monsters)
 				minMonsterDist = d
 			end
 		end
-		-- Ưu tiên vị trí xa Monster và cao hơn mặt đất an toàn
-		local score = minMonsterDist * 2 + (cPos.Y - originPos.Y) * 0.6
+		-- Ưu tiên xa quái nhất trên mặt đất an toàn, tránh nhảy lên chỗ cao
+		local heightPenalty = math.max(0, cPos.Y - originPos.Y) * 15
+		local score = minMonsterDist * 2 - heightPenalty
 		if score > bestScore then
 			bestScore = score
 			bestPos = cPos
@@ -414,7 +415,6 @@ local function FindSafeHighSpotNear(originPos, monsters)
 end
 
 local function DetectMonsterPullOrTeleToOtherPlayer(myPos, monsters)
-	-- Kiểm tra có người chơi khác bị kéo/tele đột ngột đến gần Monster hoặc gần mình
 	for _, p in ipairs(Players:GetPlayers()) do
 		if p ~= LocalPlayer and p.Character then
 			local hum = p.Character:FindFirstChildOfClass("Humanoid")
@@ -440,14 +440,43 @@ local function DetectMonsterPullOrTeleToOtherPlayer(myPos, monsters)
 		end
 	end
 
-	-- Kiểm tra Monster áp sát hoặc dịch chuyển bất ngờ tới gần người chơi/bạn
 	for _, m in ipairs(monsters) do
-		if myPos and m.dist < 28 then
+		if myPos and m.dist < 32 then
 			return true, "Monster áp sát (" .. tostring(m.dist) .. " studs)"
 		end
 	end
 
 	return false, nil
+end
+
+local function TeleportToSafeSpotNow(forceNewSpot)
+	local char = LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		return false
+	end
+
+	local monsters = GetTrackedMonsters()
+	local myPos = root.Position
+
+	if forceNewSpot or not afkSafeSpot or not IsSafeGroundSpot(afkSafeSpot, myPos.Y) then
+		afkSafeSpot = FindSafeGroundSpotNear(myPos, monsters)
+	end
+
+	if afkSafeSpot then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.CFrame = CFrame.new(afkSafeSpot)
+		autoWinStatusText = "Auto Win AFK: Đã tele chỗ an toàn ngang mặt đất (Không chết)"
+		return true
+	else
+		-- Giữ nguyên độ cao hiện tại trên mặt sàn an toàn, không nâng lên cao
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		autoWinStatusText = "Auto Win AFK: Giữ vị trí mặt đất an toàn (Không lên cao)"
+		return true
+	end
 end
 
 local function StepAutoWin()
@@ -466,24 +495,25 @@ local function StepAutoWin()
 	local monsters = GetTrackedMonsters()
 	local myPos = root.Position
 	local pulledOrThreat, reason = DetectMonsterPullOrTeleToOtherPlayer(myPos, monsters)
-	local unsafeFall = not IsSafeFromFallOrKill(myPos)
+	local unsafeFall = not IsSafeGroundSpot(myPos, myPos.Y)
 
-	if pulledOrThreat or unsafeFall then
-		local safeSpot = FindSafeHighSpotNear(myPos, monsters)
-		if safeSpot then
+	if pulledOrThreat or unsafeFall or not afkSafeSpot or (myPos - afkSafeSpot).Magnitude > 14 then
+		local newSpot = FindSafeGroundSpotNear(myPos, monsters)
+		if newSpot then
+			afkSafeSpot = newSpot
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
-			root.CFrame = CFrame.new(safeSpot)
-			autoWinStatusText = "Auto Win: Đã né lên chỗ cao an toàn (" .. tostring(reason or "Chống rơi/chết") .. ")"
+			root.CFrame = CFrame.new(afkSafeSpot)
+			autoWinStatusText = "Auto Win AFK: Đã né mặt đất an toàn (" .. tostring(reason or "Treo máy an toàn") .. ")"
 		else
-			-- Nếu chưa tìm thấy bệ cao, nâng nhẹ lên độ cao an toàn tránh rơi xuống chỗ chết
-			local liftPos = Vector3.new(myPos.X, math.max(myPos.Y + 14, Workspace.FallenPartsDestroyHeight + 45), myPos.Z)
 			root.AssemblyLinearVelocity = Vector3.zero
-			root.CFrame = CFrame.new(liftPos)
-			autoWinStatusText = "Auto Win: Đang giữ độ cao an toàn (Không bị chết)"
+			root.AssemblyAngularVelocity = Vector3.zero
+			autoWinStatusText = "Auto Win AFK: Đứng im giữ mạng (Không lên cao)"
 		end
 	else
-		autoWinStatusText = "Auto Win: Đang giữ mạng an toàn (Không bị chết)"
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		autoWinStatusText = "Auto Win AFK: Đang đứng chỗ an toàn (Không chết)"
 	end
 end
 
@@ -1001,7 +1031,9 @@ local function OpenNocturneOniMenu()
 	})
 	headerGrad.Parent = header
 
+	-- Kéo menu chính lên xuống trái phải trực tiếp trên header hoặc bất kỳ vùng trống nào của menu chính
 	MakeDraggable(mainFrame, header)
+	MakeDraggable(mainFrame, mainFrame)
 	MakeDraggable(floatBtn, floatBtn)
 
 	local kietBadge = Instance.new("TextLabel")
@@ -1034,14 +1066,14 @@ local function OpenNocturneOniMenu()
 	subTitleLabel.TextColor3 = Color3.fromRGB(230, 245, 255)
 	subTitleLabel.Font = Enum.Font.GothamMedium
 	subTitleLabel.TextSize = 10
-	subTitleLabel.Text = "Lethal Ape • UTC+7 --:--:-- | Auto Win & V1-V100"
+	subTitleLabel.Text = "Lethal Ape • UTC+7 --:--:-- | Auto Win AFK & V1-V100"
 	subTitleLabel.Parent = header
 
 	task.spawn(function()
 		while screenGui.Parent do
 			local vnTime = os.date("!%H:%M:%S", os.time() + (7 * 3600))
 			pcall(function()
-				subTitleLabel.Text = "Lethal Ape • VN " .. vnTime .. " | Auto Win & V1-V100"
+				subTitleLabel.Text = "Lethal Ape • VN " .. vnTime .. " | Auto Win AFK & V1-V100"
 			end)
 			task.wait(1)
 		end
@@ -1119,7 +1151,7 @@ local function OpenNocturneOniMenu()
 	pageCombat.BackgroundTransparency = 1
 	pageCombat.BorderSizePixel = 0
 	pageCombat.ScrollBarThickness = 4
-	pageCombat.CanvasSize = UDim2.new(0, 0, 0, 380)
+	pageCombat.CanvasSize = UDim2.new(0, 0, 0, 415)
 	pageCombat.Visible = true
 	pageCombat.Parent = contentArea
 
@@ -1211,21 +1243,32 @@ local function OpenNocturneOniMenu()
 	tab5.MouseButton1Click:Connect(function() SwitchTab(5) end)
 	tab6.MouseButton1Click:Connect(function() SwitchTab(6) end)
 
-	-- ---- TAB 1: AUTO WIN, ESP MONSTERS RIÊNG, ESP SURVIVOR & SPEED ----
+	-- ---- TAB 1: AUTO WIN MẶT ĐẤT AN TOÀN, ESP MONSTERS RIÊNG, ESP SURVIVOR & SPEED ----
 	local autoWinBtn = Instance.new("TextButton")
-	autoWinBtn.Size = UDim2.new(1, -20, 0, 38)
+	autoWinBtn.Size = UDim2.new(1, -20, 0, 36)
 	autoWinBtn.Position = UDim2.new(0, 10, 0, 8)
 	autoWinBtn.BackgroundColor3 = State.AutoWin and Color3.fromRGB(255, 135, 45) or Color3.fromRGB(40, 30, 60)
 	autoWinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	autoWinBtn.Font = Enum.Font.GothamBlack
-	autoWinBtn.TextSize = 12
-	autoWinBtn.Text = "🏆 Auto Win (Né Tele Quái & Chỗ Cao An Toàn): " .. (State.AutoWin and "ON" or "OFF")
+	autoWinBtn.TextSize = 11
+	autoWinBtn.Text = "🏆 Auto Win (Chỗ An Toàn Mặt Đất Khi AFK): " .. (State.AutoWin and "ON" or "OFF")
 	autoWinBtn.Parent = pageCombat
 	Instance.new("UICorner", autoWinBtn).CornerRadius = UDim.new(0, 8)
 
+	local teleSafeNowBtn = Instance.new("TextButton")
+	teleSafeNowBtn.Size = UDim2.new(1, -20, 0, 30)
+	teleSafeNowBtn.Position = UDim2.new(0, 10, 0, 48)
+	teleSafeNowBtn.BackgroundColor3 = Color3.fromRGB(45, 175, 125)
+	teleSafeNowBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	teleSafeNowBtn.Font = Enum.Font.GothamBold
+	teleSafeNowBtn.TextSize = 11
+	teleSafeNowBtn.Text = "⚡ Tele Chỗ An Toàn Ngay (Không Lên Cao)"
+	teleSafeNowBtn.Parent = pageCombat
+	Instance.new("UICorner", teleSafeNowBtn).CornerRadius = UDim.new(0, 7)
+
 	local autoWinBadge = Instance.new("TextLabel")
 	autoWinBadge.Size = UDim2.new(1, -20, 0, 22)
-	autoWinBadge.Position = UDim2.new(0, 10, 0, 48)
+	autoWinBadge.Position = UDim2.new(0, 10, 0, 82)
 	autoWinBadge.BackgroundColor3 = Color3.fromRGB(24, 17, 40)
 	autoWinBadge.TextColor3 = Color3.fromRGB(255, 210, 120)
 	autoWinBadge.Font = Enum.Font.GothamMedium
@@ -1236,17 +1279,26 @@ local function OpenNocturneOniMenu()
 
 	autoWinBtn.MouseButton1Click:Connect(function()
 		State.AutoWin = not State.AutoWin
-		autoWinBtn.Text = "🏆 Auto Win (Né Tele Quái & Chỗ Cao An Toàn): " .. (State.AutoWin and "ON" or "OFF")
+		autoWinBtn.Text = "🏆 Auto Win (Chỗ An Toàn Mặt Đất Khi AFK): " .. (State.AutoWin and "ON" or "OFF")
 		autoWinBtn.BackgroundColor3 = State.AutoWin and Color3.fromRGB(255, 135, 45) or Color3.fromRGB(40, 30, 60)
 		if State.AutoWin then
-			StepAutoWin()
+			State.AntiAFK = true
+			TeleportToSafeSpotNow(true)
+		else
+			afkSafeSpot = nil
+			autoWinStatusText = "Auto Win: Đang tắt"
 		end
+		autoWinBadge.Text = autoWinStatusText
+	end)
+
+	teleSafeNowBtn.MouseButton1Click:Connect(function()
+		TeleportToSafeSpotNow(true)
 		autoWinBadge.Text = autoWinStatusText
 	end)
 
 	local espMonsterBtn = Instance.new("TextButton")
 	espMonsterBtn.Size = UDim2.new(1, -20, 0, 36)
-	espMonsterBtn.Position = UDim2.new(0, 10, 0, 76)
+	espMonsterBtn.Position = UDim2.new(0, 10, 0, 110)
 	espMonsterBtn.BackgroundColor3 = State.ESPMonsters and Color3.fromRGB(225, 50, 95) or Color3.fromRGB(40, 30, 60)
 	espMonsterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	espMonsterBtn.Font = Enum.Font.GothamBold
@@ -1264,7 +1316,7 @@ local function OpenNocturneOniMenu()
 
 	local espSurvivorBtn = Instance.new("TextButton")
 	espSurvivorBtn.Size = UDim2.new(1, -20, 0, 36)
-	espSurvivorBtn.Position = UDim2.new(0, 10, 0, 116)
+	espSurvivorBtn.Position = UDim2.new(0, 10, 0, 150)
 	espSurvivorBtn.BackgroundColor3 = State.ESPSurvivors and Color3.fromRGB(45, 165, 115) or Color3.fromRGB(40, 30, 60)
 	espSurvivorBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	espSurvivorBtn.Font = Enum.Font.GothamBold
@@ -1282,7 +1334,7 @@ local function OpenNocturneOniMenu()
 
 	local speedToggleBtn = Instance.new("TextButton")
 	speedToggleBtn.Size = UDim2.new(1, -20, 0, 36)
-	speedToggleBtn.Position = UDim2.new(0, 10, 0, 156)
+	speedToggleBtn.Position = UDim2.new(0, 10, 0, 190)
 	speedToggleBtn.BackgroundColor3 = State.Speed and Color3.fromRGB(125, 70, 235) or Color3.fromRGB(40, 30, 60)
 	speedToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	speedToggleBtn.Font = Enum.Font.GothamBold
@@ -1299,7 +1351,7 @@ local function OpenNocturneOniMenu()
 
 	local speedLabel = Instance.new("TextLabel")
 	speedLabel.Size = UDim2.new(1, -20, 0, 22)
-	speedLabel.Position = UDim2.new(0, 10, 0, 198)
+	speedLabel.Position = UDim2.new(0, 10, 0, 232)
 	speedLabel.BackgroundTransparency = 1
 	speedLabel.TextXAlignment = Enum.TextXAlignment.Left
 	speedLabel.TextColor3 = Color3.fromRGB(220, 210, 255)
@@ -1310,7 +1362,7 @@ local function OpenNocturneOniMenu()
 
 	local speedBox = Instance.new("TextBox")
 	speedBox.Size = UDim2.new(1, -20, 0, 36)
-	speedBox.Position = UDim2.new(0, 10, 0, 222)
+	speedBox.Position = UDim2.new(0, 10, 0, 256)
 	speedBox.BackgroundColor3 = Color3.fromRGB(28, 19, 46)
 	speedBox.TextColor3 = Color3.fromRGB(120, 255, 210)
 	speedBox.PlaceholderText = "Nhập số (VD: 49)"
@@ -1784,7 +1836,7 @@ local function OpenNocturneOniMenu()
 
 	RefreshAllFixLagUI()
 
-	-- Vòng lặp Auto Win (chống Monster kéo/tele tới người chơi khác & giữ chỗ cao an toàn không bị chết)
+	-- Vòng lặp Auto Win (chỗ an toàn ngang mặt đất khi treo máy, không lên cao tránh chết)
 	task.spawn(function()
 		while screenGui.Parent do
 			if State.AutoWin then
@@ -1879,4 +1931,4 @@ local function OpenNocturneOniMenu()
 end
 
 OpenNocturneOniMenu()
-print("[✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦] Đã tải bản Auto Win, giữ nhạc, ít lag & có Pastefy!")
+print("[✦ 𝐊𝐈𝐄𝐓 • 𝐍𝐎𝐂𝐓𝐔𝐑𝐍𝐄 𝐎𝐍𝐈 𝐇𝐔𝐁 ✦] Đã bật kéo 4 chiều menu & Auto Win mặt đất không lên chỗ cao!")
