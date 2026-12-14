@@ -1,0 +1,423 @@
+-- Tải script gốc của bạn
+task.spawn(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Redz-Hub/refs/heads/main/Gavz/v7.luau"))()
+end)
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- 1. TỪ ĐIỂN CHUYÊN SÂU BLOX FRUITS
+local Dictionary = {
+    ["Main"] = "Chính",
+    ["Farm"] = "Cày Cấp",
+    ["Sub Farm"] = "Farm Phụ",
+    ["Stats"] = "Chỉ Số",
+    ["Combat"] = "Chiến Đấu",
+    ["Player"] = "Người Chơi",
+    ["Teleport"] = "Dịch Chuyển",
+    ["Island"] = "Đảo",
+    ["Sea"] = "Biển",
+    ["Sea Event"] = "Sự Kiện Biển",
+    ["Raid"] = "Đi Raid",
+    ["Dungeon"] = "Hầm Ngục",
+    ["Fruit"] = "Trái Ác Quỷ",
+    ["Devil Fruit"] = "Trái Ác Quỷ",
+    ["Shop"] = "Cửa Hàng",
+    ["Misc"] = "Khác",
+    ["Settings"] = "Cài Đặt",
+    ["Visual"] = "Hiển Thị",
+    ["ESP"] = "Định Vị",
+    ["Race V4"] = "Tộc V4",
+    ["Mirage"] = "Đảo Bí Ẩn",
+    ["Kitsune"] = "Đảo Kitsune",
+    ["Prehistoric"] = "Đảo Tiền Sử",
+
+    ["Auto Farm"] = "Tự Động Farm",
+    ["Auto Farm Level"] = "Tự Động Farm Cấp",
+    ["Auto Farm Nearest"] = "Tự Farm Quái Gần Nhất",
+    ["Auto Farm Bone"] = "Tự Động Farm Xương",
+    ["Auto Farm Katakuri"] = "Tự Động Farm Katakuri",
+    ["Auto Farm Cake Prince"] = "Tự Farm Hoàng Tử Bánh",
+    ["Auto Farm Dough King"] = "Tự Farm Vua Bột",
+    ["Auto Farm Mastery"] = "Tự Động Farm Thông Thạo",
+    ["Auto Farm Chest"] = "Tự Động Nhặt Rương",
+    ["Auto Farm Material"] = "Tự Động Farm Nguyên Liệu",
+    ["Auto Farm Boss"] = "Tự Động Đánh Boss",
+    ["Auto All Boss"] = "Tự Đánh Tất Cả Boss",
+    ["Auto Elite Hunter"] = "Tự Săn Quái Tinh Anh",
+    ["Auto Pirate Raid"] = "Tự Đánh Hải Tặc Tấn Công",
+    ["Auto Factory"] = "Tự Đánh Nhà Máy",
+    ["Auto Quest"] = "Tự Nhận Nhiệm Vụ",
+    ["Double Quest"] = "Nhận Kép Nhiệm Vụ",
+    ["Bypass Teleport"] = "Dịch Chuyển Xuyên Tường",
+    ["Bring Mob"] = "Gom Quái",
+    ["Magnet Mob"] = "Hút Quái",
+    ["Fast Attack"] = "Đánh Nhanh",
+    ["Super Fast Attack"] = "Đánh Siêu Nhanh",
+    ["Attack Delay"] = "Độ Trễ Đánh",
+    ["Kill Aura"] = "Vòng Sát Thương",
+    ["Auto Click"] = "Tự Động Click",
+    ["Auto Haki"] = "Tự Bật Haki Vũ Trang",
+    ["Auto Ken"] = "Tự Bật Haki Quan Sát",
+    ["Auto Observation"] = "Tự Bật Haki Quan Sát",
+    ["Auto Race V3"] = "Tự Bật Tộc V3",
+    ["Auto Race V4"] = "Tự Bật Tộc V4",
+
+    ["Select Weapon"] = "Chọn Vũ Khí",
+    ["Weapon"] = "Vũ Khí",
+    ["Melee"] = "Cận Chiến",
+    ["Sword"] = "Kiếm",
+    ["Blox Fruit"] = "Trái Ác Quỷ",
+    ["Gun"] = "Súng",
+    ["Defense"] = "Phòng Thủ",
+    ["Auto Stats"] = "Tự Cộng Chỉ Số",
+    ["Point"] = "Điểm",
+
+    ["Auto Saber"] = "Tự Lấy Kiếm Saber",
+    ["Auto Pole"] = "Tự Lấy Gậy Pole",
+    ["Auto Saw"] = "Tự Lấy Cưa Cá Mập",
+    ["Auto Warden Sword"] = "Tự Lấy Kiếm Cai Ngục",
+    ["Auto Rengoku"] = "Tự Lấy Kiếm Rengoku",
+    ["Auto Yama"] = "Tự Lấy Kiếm Yama",
+    ["Auto Tushita"] = "Tự Lấy Kiếm Tushita",
+    ["Auto Cursed Dual Katana"] = "Tự Lấy Song Kiếm Oden (CDK)",
+    ["Auto CDK"] = "Tự Lấy Song Kiếm CDK",
+    ["Auto Soul Guitar"] = "Tự Lấy Đàn Soul Guitar",
+    ["Auto Shark Anchor"] = "Tự Lấy Mỏ Neo Cá Mập",
+    ["Auto Fox Lamp"] = "Tự Lấy Đèn Cáo",
+    ["Auto Dragon Trident"] = "Tự Lấy Đinh Ba Rồng",
+    ["Auto Spikey Trident"] = "Tự Lấy Đinh Ba Gai",
+    ["Auto Hallow Scythe"] = "Tự Lấy Lưỡi Hái Thần Chết",
+    ["Auto Dark Dagger"] = "Tự Lấy Dao Găm Bóng Tối",
+    ["Auto Buddy Sword"] = "Tự Lấy Kiếm Buddy",
+    ["Auto Canvander"] = "Tự Lấy Kiếm Canvander",
+    ["Auto Midnight Blade"] = "Tự Lấy Kiếm Bóng Đêm",
+    ["Auto Godhuman"] = "Tự Lấy Võ Godhuman",
+    ["Auto Superhuman"] = "Tự Lấy Võ Superhuman",
+    ["Auto Death Step"] = "Tự Lấy Võ Death Step",
+    ["Auto Sharkman Karate"] = "Tự Lấy Võ Người Cá",
+    ["Auto Electric Claw"] = "Tự Lấy Võ Móng Vuốt Điện",
+    ["Auto Dragon Talon"] = "Tự Lấy Võ Long Trảo",
+    ["Auto Sanguine Art"] = "Tự Lấy Võ Huyết Quyền",
+    ["Auto Second Sea"] = "Tự Qua Sea 2",
+    ["Auto Third Sea"] = "Tự Qua Sea 3",
+    ["Auto Bartilo Quest"] = "Tự Làm Nhiệm Vụ Bartilo",
+    ["Auto Evo Race"] = "Tự Nâng Cấp Tộc",
+
+    ["Auto Sea Beast"] = "Tự Săn Thủy Quái",
+    ["Auto Terror Shark"] = "Tự Săn Cá Mập Khủng Bố",
+    ["Auto Piranha"] = "Tự Đánh Cá Piranha",
+    ["Auto Shark"] = "Tự Đánh Cá Mập",
+    ["Auto Ghost Ship"] = "Tự Đánh Thuyền Ma",
+    ["Auto Pirate Brigade"] = "Tự Đánh Hạm Đội Hải Tặc",
+    ["Auto Leviathan"] = "Tự Săn Leviathan",
+    ["Sail Boat"] = "Lái Thuyền",
+    ["Buy Boat"] = "Mua Thuyền",
+    ["Teleport to Mirage Island"] = "Dịch Chuyển Đến Đảo Bí Ẩn",
+    ["Teleport to Gear"] = "Dịch Chuyển Đến Bánh Răng",
+    ["Look at Moon"] = "Tự Nhìn Trăng",
+    ["Tween to Highest Point"] = "Bay Lên Điểm Cao Nhất",
+    ["Auto Trial"] = "Tự Làm Ải Tộc V4",
+    ["Kill Player in Trial"] = "Giết Người Trong Ải V4",
+    ["Auto Train V4"] = "Tự Luyện Tộc V4",
+
+    ["Select Chip"] = "Chọn Chip Raid",
+    ["Buy Chip"] = "Mua Chip Raid",
+    ["Start Raid"] = "Bắt Đầu Raid",
+    ["Auto Next Island"] = "Tự Qua Đảo Tiếp Theo",
+    ["Auto Awaken"] = "Tự Thức Tỉnh Trái",
+    ["Kill Aura Raid"] = "Đánh Lan Trong Raid",
+    ["Auto Random Fruit"] = "Tự Mua Trái Ngẫu Nhiên",
+    ["Auto Store Fruit"] = "Tự Cất Trái Vào Kho",
+    ["Bring Fruit"] = "Hút Trái Ác Quỷ",
+    ["Tween to Fruit"] = "Bay Tới Trái Ác Quỷ",
+    ["Drop Fruit"] = "Vứt Trái Ác Quỷ",
+    ["Eat Fruit"] = "Ăn Trái Ác Quỷ",
+
+    ["ESP Player"] = "Định Vị Người Chơi",
+    ["ESP Chest"] = "Định Vị Rương",
+    ["ESP Fruit"] = "Định Vị Trái Ác Quỷ",
+    ["ESP Flower"] = "Định Vị Hoa",
+    ["ESP Island"] = "Định Vị Đảo",
+    ["ESP Mirage"] = "Định Vị Đảo Bí Ẩn",
+    ["ESP Gear"] = "Định Vị Bánh Răng",
+    ["ESP Berry"] = "Định Vị Quả Mọng",
+
+    ["Teleport to First Sea"] = "Qua Sea 1",
+    ["Teleport to Second Sea"] = "Qua Sea 2",
+    ["Teleport to Third Sea"] = "Qua Sea 3",
+    ["Select Island"] = "Chọn Đảo",
+    ["Teleport to Island"] = "Dịch Chuyển Đến Đảo",
+    ["Select Player"] = "Chọn Người Chơi",
+    ["Teleport to Player"] = "Dịch Chuyển Đến Người Chơi",
+    ["Spectate Player"] = "Theo Dõi Người Chơi",
+    ["Aimbot"] = "Tự Ngắm Mục Tiêu",
+    ["Aimbot Skill"] = "Tự Ngắm Chiêu Thức",
+    ["Walk Speed"] = "Tốc Độ Chạy",
+    ["Jump Power"] = "Sức Bật Nhảy",
+    ["No Clip"] = "Đi Xuyên Tường",
+    ["Infinite Energy"] = "Vô Hạn Năng Lượng",
+    ["Infinite Geppo"] = "Nhảy Trên Không Vô Hạn",
+    ["Water Walk"] = "Đi Trên Mặt Nước",
+    ["Walk on Water"] = "Đi Trên Mặt Nước",
+    ["Remove Fog"] = "Xóa Sương Mù",
+    ["Full Bright"] = "Sáng Toàn Bản Đồ",
+    ["FPS Boost"] = "Tăng FPS (Giảm Lag)",
+    ["White Screen"] = "Màn Hình Trắng (Tiết Kiệm Pin)",
+    ["Anti AFK"] = "Chống Treo Máy (Anti AFK)",
+    ["Auto Rejoin"] = "Tự Vào Lại Khi Mất Kết Nối",
+    ["Server Hop"] = "Đổi Server Khác",
+    ["Hop Low Player"] = "Tìm Server Ít Người",
+    ["Rejoin"] = "Vào Lại Server",
+    ["Redeem All Codes"] = "Nhập Tất Cả Code",
+    ["Open Devil Fruit Shop"] = "Mở Cửa Hàng Trái Ác Quỷ",
+    ["Open Title"] = "Mở Danh Hiệu",
+    ["Open Haki Color"] = "Mở Màu Haki",
+    ["Enabled"] = "Bật",
+    ["Disabled"] = "Tắt",
+    ["Start"] = "Bắt Đầu",
+    ["Stop"] = "Dừng Lại"
+}
+
+local WebCache = {}
+local TranslatingQueue = {}
+local isVietnamese = false
+local originalTexts = {}
+local fpsBoostEnabled = false
+
+-- 2. HÀM FPS BOOST TỐI ƯU KHI ĐANG FARM
+local function ApplyFPSBoost()
+    if fpsBoostEnabled then return end
+    fpsBoostEnabled = true
+
+    pcall(function()
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+    end)
+
+    pcall(function()
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        Lighting.Brightness = 1
+        for _, v in ipairs(Lighting:GetChildren()) do
+            if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+                v:Destroy()
+            end
+        end
+    end)
+
+    local function optimizePart(obj)
+        if obj:IsDescendantOf(CoreGui) or obj:IsDescendantOf(PlayerGui) then
+            return
+        end
+        if obj:IsA("BasePart") then
+            obj.Material = Enum.Material.SmoothPlastic
+            obj.Reflectance = 0
+            obj.CastShadow = false
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+            obj.Enabled = false
+        end
+    end
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        optimizePart(obj)
+    end
+
+    -- Tự tối ưu vật thể mới sinh ra trong lúc farm nhưng không làm ảnh hưởng menu
+    Workspace.DescendantAdded:Connect(function(obj)
+        if fpsBoostEnabled then
+            task.defer(function()
+                optimizePart(obj)
+            end)
+        end
+    end)
+end
+
+-- 3. HÀM DỊCH QUA GOOGLE TRANSLATE
+local function AutoTranslateWeb(text, callback)
+    if WebCache[text] then
+        callback(WebCache[text])
+        return
+    end
+    if TranslatingQueue[text] then return end
+    TranslatingQueue[text] = true
+
+    task.spawn(function()
+        local success, result = pcall(function()
+            local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=" .. HttpService:UrlEncode(text)
+            local response = game:HttpGet(url)
+            local data = HttpService:JSONDecode(response)
+            local translated = ""
+            if data and data[1] then
+                for _, part in ipairs(data[1]) do
+                    if part[1] then
+                        translated = translated .. part[1]
+                    end
+                end
+            end
+            return translated
+        end)
+
+        TranslatingQueue[text] = nil
+        if success and result and result ~= "" then
+            WebCache[text] = result
+            callback(result)
+        end
+    end)
+end
+
+local function ShouldTranslate(str)
+    if not str or #str < 2 or #str > 120 then return false end
+    if tonumber(str) then return false end
+    if not string.match(str, "[A-Za-z]") then return false end
+    return true
+end
+
+local function TranslateSingleObject(obj, toVietnamese)
+    if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
+    if obj.Name == "LangToggleBtn" or obj.Name == "FPSBoostBtn" or obj.Text == "" then return end
+
+    if not originalTexts[obj] then
+        originalTexts[obj] = obj.Text
+    end
+
+    if not toVietnamese then
+        if originalTexts[obj] then
+            obj.Text = originalTexts[obj]
+        end
+        return
+    end
+
+    local raw = originalTexts[obj]
+    if not ShouldTranslate(raw) then return end
+
+    if Dictionary[raw] then
+        obj.Text = Dictionary[raw]
+        return
+    end
+
+    local replaced = raw
+    local matchedAny = false
+    for en, vi in pairs(Dictionary) do
+        if string.find(replaced, en, 1, true) then
+            replaced = string.gsub(replaced, en, vi)
+            matchedAny = true
+        end
+    end
+
+    if matchedAny and not string.match(replaced, "[A-Za-z]") then
+        obj.Text = replaced
+        return
+    end
+
+    if WebCache[raw] then
+        obj.Text = WebCache[raw]
+    else
+        if matchedAny then
+            obj.Text = replaced
+        end
+        AutoTranslateWeb(raw, function(viText)
+            if isVietnamese and obj and obj.Parent then
+                obj.Text = viText
+            end
+        end)
+    end
+end
+
+local function ScanAndTranslate(toVietnamese)
+    local containers = {CoreGui, PlayerGui}
+    for _, container in ipairs(containers) do
+        for _, obj in ipairs(container:GetDescendants()) do
+            TranslateSingleObject(obj, toVietnamese)
+        end
+    end
+end
+
+-- Lắng nghe phần tử UI mới mở ra thay vì chạy vòng lặp liên tục gây nặng máy
+local function HookContainer(container)
+    container.DescendantAdded:Connect(function(obj)
+        if isVietnamese then
+            task.defer(function()
+                TranslateSingleObject(obj, true)
+            end)
+        end
+    end)
+end
+HookContainer(CoreGui)
+HookContainer(PlayerGui)
+
+-- 4. GIAO DIỆN NÚT DỊCH + NÚT FPS BOOST
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "RedzTranslatorOverlay"
+ScreenGui.ResetOnSpawn = false
+pcall(function() ScreenGui.Parent = CoreGui end)
+if not ScreenGui.Parent then ScreenGui.Parent = PlayerGui end
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "LangToggleBtn"
+ToggleBtn.Parent = ScreenGui
+ToggleBtn.Size = UDim2.new(0, 140, 0, 36)
+ToggleBtn.Position = UDim2.new(0.5, -145, 0.04, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 13
+ToggleBtn.Text = "🌐 Ngôn ngữ: EN"
+ToggleBtn.Draggable = true
+ToggleBtn.Active = true
+
+local Corner1 = Instance.new("UICorner")
+Corner1.CornerRadius = UDim.new(0, 8)
+Corner1.Parent = ToggleBtn
+
+local Stroke1 = Instance.new("UIStroke")
+Stroke1.Color = Color3.fromRGB(255, 75, 75)
+Stroke1.Thickness = 1.5
+Stroke1.Parent = ToggleBtn
+
+local FPSBtn = Instance.new("TextButton")
+FPSBtn.Name = "FPSBoostBtn"
+FPSBtn.Parent = ScreenGui
+FPSBtn.Size = UDim2.new(0, 135, 0, 36)
+FPSBtn.Position = UDim2.new(0.5, 5, 0.04, 0)
+FPSBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+FPSBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FPSBtn.Font = Enum.Font.GothamBold
+FPSBtn.TextSize = 13
+FPSBtn.Text = "⚡ FPS Boost: OFF"
+FPSBtn.Draggable = true
+FPSBtn.Active = true
+
+local Corner2 = Instance.new("UICorner")
+Corner2.CornerRadius = UDim.new(0, 8)
+Corner2.Parent = FPSBtn
+
+local Stroke2 = Instance.new("UIStroke")
+Stroke2.Color = Color3.fromRGB(120, 120, 130)
+Stroke2.Thickness = 1.5
+Stroke2.Parent = FPSBtn
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    isVietnamese = not isVietnamese
+    if isVietnamese then
+        ToggleBtn.Text = "🌐 Ngôn ngữ: VI"
+        Stroke1.Color = Color3.fromRGB(75, 255, 120)
+    else
+        ToggleBtn.Text = "🌐 Ngôn ngữ: EN"
+        Stroke1.Color = Color3.fromRGB(255, 75, 75)
+    end
+    ScanAndTranslate(isVietnamese)
+end)
+
+FPSBtn.MouseButton1Click:Connect(function()
+    if not fpsBoostEnabled then
+        ApplyFPSBoost()
+        FPSBtn.Text = "⚡ FPS Boost: ON"
+        Stroke2.Color = Color3.fromRGB(75, 255, 120)
+    end
+end)
