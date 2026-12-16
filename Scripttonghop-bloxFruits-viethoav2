@@ -1,0 +1,343 @@
+-- Script Tổng Hợp (5 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local parentGui = (gethui and gethui()) or CoreGui or player:WaitForChild("PlayerGui")
+
+if parentGui:FindFirstChild("TongHopHubGui") then
+	parentGui.TongHopHubGui:Destroy()
+end
+
+local Scripts = {
+	{
+		Name = "1. Trident v6.1 (Việt Hóa)",
+		Tag = "v6.1",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Trident-v6.1-viet-hoa-main"
+	},
+	{
+		Name = "2. BackHubKid v2 (Việt Hóa)",
+		Tag = "v2",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/backhubkid-viet-hoa-v2-main.raw"
+	},
+	{
+		Name = "3. Ember Script v8 (Việt Hóa)",
+		Tag = "v8",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Ember-script-viet-hoa-v8-main"
+	},
+	{
+		Name = "4. Ganz v7 (Việt Hóa)",
+		Tag = "v7",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Ganzv7-viet-hoa-raw-main"
+	},
+	{
+		Name = "5. Arcylic ARC v7 (Việt Hóa)",
+		Tag = "v7",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Arcylic-ARC-v7-viet-hoa-main"
+	}
+}
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TongHopHubGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = parentGui
+
+-- Khung chính
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 520, 0, 320)
+mainFrame.Position = UDim2.new(0.5, -260, 0.5, -160)
+mainFrame.BackgroundColor3 = Color3.fromRGB(16, 42, 38)
+mainFrame.BackgroundTransparency = 0.06
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(212, 175, 55)
+mainStroke.Thickness = 1.6
+mainStroke.Parent = mainFrame
+
+-- Thanh tiêu đề trên
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 52)
+topBar.BackgroundColor3 = Color3.fromRGB(13, 34, 31)
+topBar.BorderSizePixel = 0
+topBar.Parent = mainFrame
+
+local topCorner = Instance.new("UICorner")
+topCorner.CornerRadius = UDim.new(0, 12)
+topCorner.Parent = topBar
+
+local badge = Instance.new("TextLabel")
+badge.Size = UDim2.new(0, 34, 0, 34)
+badge.Position = UDim2.new(0, 14, 0.5, -17)
+badge.BackgroundColor3 = Color3.fromRGB(28, 72, 65)
+badge.Text = "S"
+badge.TextColor3 = Color3.fromRGB(245, 208, 85)
+badge.TextSize = 18
+badge.Font = Enum.Font.GothamBold
+badge.Parent = topBar
+
+local badgeCorner = Instance.new("UICorner")
+badgeCorner.CornerRadius = UDim.new(0, 8)
+badgeCorner.Parent = badge
+
+local badgeStroke = Instance.new("UIStroke")
+badgeStroke.Color = Color3.fromRGB(212, 175, 55)
+badgeStroke.Thickness = 1.2
+badgeStroke.Parent = badge
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -130, 0, 22)
+titleLabel.Position = UDim2.new(0, 56, 0, 8)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "SCRIPT TỔNG HỢP"
+titleLabel.TextColor3 = Color3.fromRGB(248, 214, 98)
+titleLabel.TextSize = 16
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = topBar
+
+local subTitle = Instance.new("TextLabel")
+subTitle.Size = UDim2.new(1, -130, 0, 16)
+subTitle.Position = UDim2.new(0, 56, 0, 29)
+subTitle.BackgroundTransparency = 1
+subTitle.Text = "Kietsui8 Hub"
+subTitle.TextColor3 = Color3.fromRGB(175, 205, 198)
+subTitle.TextSize = 12
+subTitle.Font = Enum.Font.Gotham
+subTitle.TextXAlignment = Enum.TextXAlignment.Left
+subTitle.Parent = topBar
+
+-- Nút thu nhỏ (-)
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 30, 0, 30)
+minBtn.Position = UDim2.new(1, -74, 0.5, -15)
+minBtn.BackgroundColor3 = Color3.fromRGB(24, 58, 53)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.fromRGB(235, 240, 238)
+minBtn.TextSize = 18
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = topBar
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 7)
+minCorner.Parent = minBtn
+
+-- Nút đóng (X)
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -38, 0.5, -15)
+closeBtn.BackgroundColor3 = Color3.fromRGB(145, 42, 42)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Parent = topBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 7)
+closeCorner.Parent = closeBtn
+
+-- Cột menu bên trái
+local sideBar = Instance.new("Frame")
+sideBar.Size = UDim2.new(0, 145, 1, -64)
+sideBar.Position = UDim2.new(0, 10, 0, 58)
+sideBar.BackgroundColor3 = Color3.fromRGB(14, 36, 33)
+sideBar.BorderSizePixel = 0
+sideBar.Parent = mainFrame
+
+local sideCorner = Instance.new("UICorner")
+sideCorner.CornerRadius = UDim.new(0, 10)
+sideCorner.Parent = sideBar
+
+local sideStroke = Instance.new("UIStroke")
+sideStroke.Color = Color3.fromRGB(120, 100, 40)
+sideStroke.Thickness = 1
+sideStroke.Parent = sideBar
+
+-- Nội dung bên phải
+local contentHolder = Instance.new("Frame")
+contentHolder.Size = UDim2.new(1, -172, 1, -92)
+contentHolder.Position = UDim2.new(0, 162, 0, 58)
+contentHolder.BackgroundTransparency = 1
+contentHolder.Parent = mainFrame
+
+local scriptsPage = Instance.new("ScrollingFrame")
+scriptsPage.Size = UDim2.new(1, 0, 1, 0)
+scriptsPage.BackgroundTransparency = 1
+scriptsPage.ScrollBarThickness = 4
+scriptsPage.CanvasSize = UDim2.new(0, 0, 0, #Scripts * 52)
+scriptsPage.Parent = contentHolder
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 8)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.Parent = scriptsPage
+
+local infoPage = Instance.new("TextLabel")
+infoPage.Size = UDim2.new(1, -6, 1, -6)
+infoPage.Position = UDim2.new(0, 3, 0, 3)
+infoPage.BackgroundColor3 = Color3.fromRGB(20, 50, 45)
+infoPage.Text = "Danh sách 5 script Việt Hóa:\n• Trident v6.1\n• BackHubKid v2\n• Ember Script v8\n• Ganz v7\n• Arcylic ARC v7\n\nBấm nút thu nhỏ (-) để dùng nút vuông K màu xanh dương."
+infoPage.TextColor3 = Color3.fromRGB(225, 238, 234)
+infoPage.TextSize = 13
+infoPage.Font = Enum.Font.Gotham
+infoPage.TextWrapped = true
+infoPage.Visible = false
+infoPage.Parent = contentHolder
+
+local infoCorner = Instance.new("UICorner")
+infoCorner.CornerRadius = UDim.new(0, 8)
+infoCorner.Parent = infoPage
+
+-- Dòng trạng thái dưới cùng
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -172, 0, 22)
+statusLabel.Position = UDim2.new(0, 162, 1, -28)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Trạng thái: Sẵn sàng"
+statusLabel.TextColor3 = Color3.fromRGB(190, 210, 200)
+statusLabel.TextSize = 12
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextXAlignment = Enum.TextXAlignment.Right
+statusLabel.Parent = mainFrame
+
+local function runScript(item, btn)
+	statusLabel.Text = "Trạng thái: Đang tải..."
+	local oldText = btn.Text
+	btn.Text = "Đang tải..."
+
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local source = game:HttpGet(item.Url)
+			local fn = loadstring(source)
+			if type(fn) == "function" then
+				fn()
+			else
+				error("Không thể biên dịch mã nguồn")
+			end
+		end)
+
+		if ok then
+			statusLabel.Text = "Trạng thái: Đã chạy " .. item.Name
+		else
+			statusLabel.Text = "Trạng thái: Lỗi khi tải script"
+			warn("[Script Tổng Hợp] Lỗi: " .. tostring(err))
+		end
+
+		task.wait(0.8)
+		if btn and btn.Parent then
+			btn.Text = oldText
+		end
+	end)
+end
+
+for _, item in ipairs(Scripts) do
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -6, 0, 44)
+	btn.BackgroundColor3 = Color3.fromRGB(21, 52, 47)
+	btn.Text = "  " .. item.Name .. "   [" .. item.Tag .. "]"
+	btn.TextColor3 = Color3.fromRGB(240, 245, 243)
+	btn.TextSize = 13
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.Parent = scriptsPage
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 8)
+	btnCorner.Parent = btn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = Color3.fromRGB(212, 175, 55)
+	btnStroke.Thickness = 1.1
+	btnStroke.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		runScript(item, btn)
+	end)
+end
+
+-- Nút tab bên trái
+local function makeTabButton(text, yPos, active)
+	local tabBtn = Instance.new("TextButton")
+	tabBtn.Size = UDim2.new(1, -14, 0, 34)
+	tabBtn.Position = UDim2.new(0, 7, 0, yPos)
+	tabBtn.BackgroundColor3 = active and Color3.fromRGB(34, 82, 74) or Color3.fromRGB(18, 44, 40)
+	tabBtn.Text = text
+	tabBtn.TextColor3 = active and Color3.fromRGB(248, 214, 98) or Color3.fromRGB(190, 210, 205)
+	tabBtn.TextSize = 13
+	tabBtn.Font = Enum.Font.GothamBold
+	tabBtn.Parent = sideBar
+
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 7)
+	c.Parent = tabBtn
+	return tabBtn
+end
+
+local tabScripts = makeTabButton("Scripts", 14, true)
+local tabInfo = makeTabButton("Info", 56, false)
+
+tabScripts.MouseButton1Click:Connect(function()
+	scriptsPage.Visible = true
+	infoPage.Visible = false
+	tabScripts.BackgroundColor3 = Color3.fromRGB(34, 82, 74)
+	tabScripts.TextColor3 = Color3.fromRGB(248, 214, 98)
+	tabInfo.BackgroundColor3 = Color3.fromRGB(18, 44, 40)
+	tabInfo.TextColor3 = Color3.fromRGB(190, 210, 205)
+end)
+
+tabInfo.MouseButton1Click:Connect(function()
+	scriptsPage.Visible = false
+	infoPage.Visible = true
+	tabInfo.BackgroundColor3 = Color3.fromRGB(34, 82, 74)
+	tabInfo.TextColor3 = Color3.fromRGB(248, 214, 98)
+	tabScripts.BackgroundColor3 = Color3.fromRGB(18, 44, 40)
+	tabScripts.TextColor3 = Color3.fromRGB(190, 210, 205)
+end)
+
+-- Nút nổi hình vuông màu xanh dương chữ K
+local openBtn = Instance.new("TextButton")
+openBtn.Name = "OpenButtonK"
+openBtn.Size = UDim2.new(0, 48, 0, 48)
+openBtn.Position = UDim2.new(0, 20, 0.5, -24)
+openBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 255)
+openBtn.Text = "K"
+openBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+openBtn.TextSize = 22
+openBtn.Font = Enum.Font.GothamBold
+openBtn.Visible = false
+openBtn.Active = true
+openBtn.Draggable = true
+openBtn.Parent = screenGui
+
+local openCorner = Instance.new("UICorner")
+openCorner.CornerRadius = UDim.new(0, 10)
+openCorner.Parent = openBtn
+
+local openStroke = Instance.new("UIStroke")
+openStroke.Color = Color3.fromRGB(130, 205, 255)
+openStroke.Thickness = 2
+openStroke.Parent = openBtn
+
+minBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = false
+	openBtn.Visible = true
+end)
+
+openBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = true
+	openBtn.Visible = false
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui:Destroy()
+end)
