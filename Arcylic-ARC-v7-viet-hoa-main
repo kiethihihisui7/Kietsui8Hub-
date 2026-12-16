@@ -1,0 +1,628 @@
+-- Wrapper Fix Lag (40-60 FPS) + Dịch VI <-> EN cho ARC v7
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+
+local TARGET_SCRIPT_URL = "https://raw.githubusercontent.com/bloxfruitsnokey/Arcylic/refs/heads/main/ARC/v7.luau"
+local TARGET_FPS = 60
+
+-- 1. FIX LAG SIÊU MƯỢT (40 - 60 FPS)
+local function applyUltraFPSBoost()
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	end)
+
+	if typeof(setfpscap) == "function" then
+		pcall(function()
+			setfpscap(TARGET_FPS)
+		end)
+	end
+
+	pcall(function()
+		Lighting.GlobalShadows = false
+		Lighting.FogEnd = 9e9
+		Lighting.Brightness = 1
+		if sethiddenproperty then
+			sethiddenproperty(Lighting, "Technology", Enum.Technology.Compatibility)
+		end
+	end)
+
+	for _, v in ipairs(Lighting:GetChildren()) do
+		if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+			pcall(function()
+				if v:IsA("PostEffect") then
+					v.Enabled = false
+				else
+					v:Destroy()
+				end
+			end)
+		end
+	end
+
+	local function optimizeInstance(obj)
+		pcall(function()
+			if obj:IsA("BasePart") then
+				obj.Material = Enum.Material.SmoothPlastic
+				obj.Reflectance = 0
+				if obj:IsA("MeshPart") then
+					obj.TextureID = ""
+				end
+			elseif obj:IsA("Decal") or obj:IsA("Texture") then
+				obj.Transparency = 1
+			elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+				obj.Enabled = false
+			elseif obj:IsA("Explosion") then
+				obj.BlastPressure = 0
+			end
+		end)
+	end
+
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		optimizeInstance(obj)
+	end
+
+	Workspace.DescendantAdded:Connect(function(obj)
+		task.defer(optimizeInstance, obj)
+	end)
+end
+
+local lastBoostCheck = 0
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	if now - lastBoostCheck >= 5 then
+		lastBoostCheck = now
+		if typeof(setfpscap) == "function" then
+			pcall(function()
+				setfpscap(TARGET_FPS)
+			end)
+		end
+	end
+end)
+
+applyUltraFPSBoost()
+
+-- 2. BỘ TỪ ĐIỂN DỊCH ĐẦY ĐỦ TIẾNG VIỆT <-> TIẾNG ANH
+local EN_TO_VI = {
+	["auto farm mastery"] = "Tự động cày thông thạo",
+	["auto farm boss"] = "Tự động đánh boss",
+	["auto farm nearest"] = "Tự động đánh gần nhất",
+	["auto farm"] = "Tự động cày",
+	["auto quest"] = "Tự động nhận nhiệm vụ",
+	["auto raid"] = "Tự động đi raid",
+	["auto awaken"] = "Tự động thức tỉnh",
+	["auto sea event"] = "Tự động sự kiện biển",
+	["auto collect"] = "Tự động nhặt",
+	["auto spin"] = "Tự động quay",
+	["auto hatch"] = "Tự động ấp trứng",
+	["auto rebirth"] = "Tự động tái sinh",
+	["auto bounce"] = "Tự động nảy",
+	["auto craft"] = "Tự động chế tạo",
+	["auto chest"] = "Tự động mở rương",
+	["auto elite hunter"] = "Tự động săn elite",
+	["auto factory"] = "Tự động đánh nhà máy",
+	["auto pirate raid"] = "Tự động chống cướp biển",
+	["bring mob"] = "Kéo quái",
+	["fast attack"] = "Đánh nhanh",
+	["kill aura"] = "Vòng sát thương",
+	["aimbot"] = "Khóa mục tiêu",
+	["no clip"] = "Xuyên vật thể",
+	["noclip"] = "Xuyên vật thể",
+	["walk on water"] = "Đi trên nước",
+	["white screen"] = "Màn hình trắng",
+	["black screen"] = "Màn hình đen",
+	["boost fps"] = "Tăng FPS",
+	["fps boost"] = "Tăng FPS",
+	["anti afk"] = "Chống AFK",
+	["server hop"] = "Đổi server",
+	["hop server"] = "Đổi server",
+	["join low server"] = "Vào server ít người",
+	["rejoin"] = "Vào lại server",
+	["teleport"] = "Dịch chuyển",
+	["reset stats"] = "Đặt lại chỉ số",
+	["redeem codes"] = "Nhập mã code",
+	["fruit notifier"] = "Máy dò trái ác quỷ",
+	["devil fruit"] = "Trái ác quỷ",
+	["sea beast"] = "Quái biển",
+	["terror shark"] = "Cá mập khủng bố",
+	["ghost ship"] = "Tàu ma",
+	["mirage island"] = "Đảo ảo ảnh",
+	["kitsune island"] = "Đảo hồ ly",
+	["prehistoric island"] = "Đảo tiền sử",
+	["frozen dimension"] = "Chiều không gian băng",
+	["tiki outpost"] = "Tiền đồn Tiki",
+	["port town"] = "Thị trấn cảng",
+	["hydra island"] = "Đảo Hydra",
+	["castle on the sea"] = "Lâu đài trên biển",
+	["haunted castle"] = "Lâu đài ma ám",
+	["third sea"] = "Biển 3",
+	["second sea"] = "Biển 2",
+	["first sea"] = "Biển 1",
+
+	["settings"] = "Cài đặt",
+	["setting"] = "Cài đặt",
+	["status"] = "Trạng thái",
+	["enabled"] = "Đang bật",
+	["disabled"] = "Đang tắt",
+	["enable"] = "Bật",
+	["disable"] = "Tắt",
+	["toggle"] = "Chuyển đổi",
+	["start"] = "Bắt đầu",
+	["stop"] = "Dừng lại",
+	["close"] = "Đóng",
+	["open"] = "Mở",
+	["refresh"] = "Làm mới",
+	["reload"] = "Tải lại",
+	["select"] = "Chọn",
+	["selected"] = "Đã chọn",
+	["all"] = "Tất cả",
+	["none"] = "Không có",
+	["weapon"] = "Vũ khí",
+	["weapons"] = "Vũ khí",
+	["melee"] = "Cận chiến",
+	["sword"] = "Kiếm",
+	["swords"] = "Kiếm",
+	["gun"] = "Súng",
+	["guns"] = "Súng",
+	["fruit"] = "Trái ác quỷ",
+	["fruits"] = "Trái ác quỷ",
+	["raid"] = "Đột kích",
+	["raids"] = "Đột kích",
+	["boss"] = "Boss",
+	["bosses"] = "Các boss",
+	["mob"] = "Quái",
+	["mobs"] = "Quái",
+	["enemy"] = "Kẻ địch",
+	["enemies"] = "Kẻ địch",
+	["stats"] = "Chỉ số",
+	["stat"] = "Chỉ số",
+	["player"] = "Người chơi",
+	["players"] = "Người chơi",
+	["visual"] = "Hiển thị",
+	["visuals"] = "Hiển thị",
+	["esp"] = "Nhìn xuyên tường",
+	["misc"] = "Khác",
+	["shop"] = "Cửa hàng",
+	["main"] = "Chính",
+	["home"] = "Trang chủ",
+	["info"] = "Thông tin",
+	["information"] = "Thông tin",
+	["quest"] = "Nhiệm vụ",
+	["quests"] = "Nhiệm vụ",
+	["island"] = "Đảo",
+	["islands"] = "Các đảo",
+	["sea"] = "Biển",
+	["time"] = "Thời gian",
+	["speed"] = "Tốc độ",
+	["distance"] = "Khoảng cách",
+	["health"] = "Máu",
+	["energy"] = "Thể lực",
+	["level"] = "Cấp độ",
+	["mastery"] = "Thông thạo",
+	["bounty"] = "Truy nã",
+	["money"] = "Tiền",
+	["beli"] = "Beli",
+	["fragments"] = "mảnh vỡ",
+	["fragment"] = "mảnh vỡ",
+	["race"] = "Tộc",
+	["awaken"] = "Thức tỉnh",
+	["awakened"] = "Đã thức tỉnh",
+	["on"] = "Bật",
+	["off"] = "Tắt",
+	["true"] = "Đúng",
+	["false"] = "Sai",
+	["yes"] = "Có",
+	["no"] = "Không",
+	["cancel"] = "Hủy",
+	["confirm"] = "Xác nhận",
+	["save"] = "Lưu",
+	["load"] = "Tải",
+	["delete"] = "Xóa",
+	["search"] = "Tìm kiếm",
+	["filter"] = "Lọc",
+
+	["rocket"] = "Tên lửa",
+	["spin"] = "Xoay",
+	["blade"] = "Lưỡi kiếm",
+	["spring"] = "Lò xo",
+	["bomb"] = "Bom",
+	["smoke"] = "Khói",
+	["spike"] = "Gai",
+	["flame"] = "Lửa",
+	["ice"] = "Băng",
+	["sand"] = "Cát",
+	["dark"] = "Bóng tối",
+	["eagle"] = "Đại bàng",
+	["diamond"] = "Kim cương",
+	["light"] = "Ánh sáng",
+	["rubber"] = "Cao su",
+	["ghost"] = "Bóng ma",
+	["magma"] = "Magma",
+	["quake"] = "Chấn động",
+	["buddha"] = "Phật tổ",
+	["love"] = "Tình yêu",
+	["creation"] = "Kiến tạo",
+	["spider"] = "Nhện",
+	["sound"] = "Âm thanh",
+	["phoenix"] = "Phượng hoàng",
+	["portal"] = "Cổng dịch chuyển",
+	["lightning"] = "Sấm sét",
+	["pain"] = "Nỗi đau",
+	["blizzard"] = "Bão tuyết",
+	["gravity"] = "Trọng lực",
+	["mammoth"] = "Voi ma mút",
+	["t-rex"] = "Khủng long bạo chúa",
+	["dough"] = "Bột",
+	["shadow"] = "Bóng đêm",
+	["venom"] = "Độc",
+	["gas"] = "Khí độc",
+	["spirit"] = "Linh hồn",
+	["tiger"] = "Hổ",
+	["leopard"] = "Báo",
+	["yeti"] = "Người tuyết",
+	["magnet"] = "Nam châm",
+	["kitsune"] = "Hồ ly",
+	["control"] = "Kiểm soát",
+	["dragon"] = "Rồng",
+}
+
+local VI_TO_EN = {}
+for en, vi in pairs(EN_TO_VI) do
+	local cleanVi = vi:match("^%s*(.-)%s*$")
+	if cleanVi ~= "" and not VI_TO_EN[cleanVi] then
+		VI_TO_EN[cleanVi] = en
+	end
+end
+
+local sortedEnKeys = {}
+for en in pairs(EN_TO_VI) do
+	table.insert(sortedEnKeys, en)
+end
+table.sort(sortedEnKeys, function(a, b)
+	return #a > #b
+end)
+
+local sortedViKeys = {}
+for vi in pairs(VI_TO_EN) do
+	table.insert(sortedViKeys, vi)
+end
+table.sort(sortedViKeys, function(a, b)
+	return #a > #b
+end)
+
+local EXTRA_VI_TO_EN = {
+	["tự động"] = "auto",
+	["cày"] = "farm",
+	["nhiệm vụ"] = "quest",
+	["đánh"] = "attack",
+	["nhặt"] = "collect",
+	["quay"] = "spin",
+	["ấp trứng"] = "hatch",
+	["tái sinh"] = "rebirth",
+	["kéo quái"] = "bring mob",
+	["đánh nhanh"] = "fast attack",
+	["khóa mục tiêu"] = "aimbot",
+	["dịch chuyển"] = "teleport",
+	["cài đặt"] = "settings",
+	["đổi server"] = "server hop",
+	["vào lại server"] = "rejoin",
+	["tăng fps"] = "fps boost",
+	["chống afk"] = "anti afk",
+	["trạng thái"] = "status",
+	["đang bật"] = "enabled",
+	["đang tắt"] = "disabled",
+	["bật"] = "enable",
+	["tắt"] = "disable",
+	["đóng"] = "close",
+	["mở"] = "open",
+	["làm mới"] = "refresh",
+	["chọn"] = "select",
+	["tất cả"] = "all",
+	["vũ khí"] = "weapon",
+	["cận chiến"] = "melee",
+	["kiếm"] = "sword",
+	["súng"] = "gun",
+	["trái ác quỷ"] = "fruit",
+	["đột kích"] = "raid",
+	["chỉ số"] = "stats",
+	["người chơi"] = "player",
+	["hiển thị"] = "visual",
+	["nhìn xuyên tường"] = "esp",
+	["khác"] = "misc",
+	["cửa hàng"] = "shop",
+	["chính"] = "main",
+	["trang chủ"] = "home",
+	["thông tin"] = "info",
+	["đảo"] = "island",
+	["biển"] = "sea",
+	["thời gian"] = "time",
+	["tốc độ"] = "speed",
+	["khoảng cách"] = "distance",
+	["máu"] = "health",
+	["thể lực"] = "energy",
+	["cấp độ"] = "level",
+	["thông thạo"] = "mastery",
+	["truy nã"] = "bounty",
+	["tiền"] = "money",
+	["tộc"] = "race",
+	["thức tỉnh"] = "awaken",
+	["lưu"] = "save",
+	["tải"] = "load",
+	["xóa"] = "delete",
+	["tìm kiếm"] = "search",
+}
+
+for vi, en in pairs(EXTRA_VI_TO_EN) do
+	if not VI_TO_EN[vi] then
+		VI_TO_EN[vi] = en
+		table.insert(sortedViKeys, vi)
+	end
+end
+table.sort(sortedViKeys, function(a, b)
+	return #a > #b
+end)
+
+local EXTRA_EN_TO_VI = {
+	["auto"] = "Tự động",
+	["farm"] = "Cày",
+	["quest"] = "Nhiệm vụ",
+	["attack"] = "Tấn công",
+	["collect"] = "Nhặt",
+	["spin"] = "Quay",
+	["hatch"] = "Ấp trứng",
+	["rebirth"] = "Tái sinh",
+	["bring"] = "Kéo",
+	["fast"] = "Nhanh",
+	["kill"] = "Hạ",
+	["aura"] = "Vòng",
+	["walk"] = "Đi",
+	["water"] = "Nước",
+	["screen"] = "Màn hình",
+	["white"] = "Trắng",
+	["black"] = "Đen",
+	["hop"] = "Đổi",
+	["server"] = "Server",
+	["low"] = "Ít người",
+	["join"] = "Vào",
+	["reset"] = "Đặt lại",
+	["redeem"] = "Nhập",
+	["codes"] = "Mã code",
+	["code"] = "Mã code",
+	["notifier"] = "Thông báo",
+	["event"] = "Sự kiện",
+	["ship"] = "Tàu",
+	["ghost"] = "Ma",
+	["shark"] = "Cá mập",
+	["terror"] = "Khủng bố",
+	["beast"] = "Quái",
+	["factory"] = "Nhà máy",
+	["pirate"] = "Cướp biển",
+	["hunter"] = "Thợ săn",
+	["elite"] = "Tinh anh",
+	["chest"] = "Rương",
+	["chests"] = "Rương",
+	["craft"] = "Chế tạo",
+	["bounce"] = "Nảy",
+	["egg"] = "Trứng",
+	["eggs"] = "Trứng",
+	["pet"] = "Thú cưng",
+	["pets"] = "Thú cưng",
+	["key"] = "Chìa khóa",
+	["keys"] = "Chìa khóa",
+	["item"] = "Vật phẩm",
+	["items"] = "Vật phẩm",
+	["skill"] = "Kỹ năng",
+	["skills"] = "Kỹ năng",
+	["ability"] = "Kỹ năng",
+	["abilities"] = "Kỹ năng",
+	["haki"] = "Haki",
+	["observation"] = "Quan sát",
+	["armored"] = "Vũ trang",
+	["instinct"] = "Bản năng",
+	["dodge"] = "Né",
+	["jump"] = "Nhảy",
+	["fly"] = "Bay",
+	["swim"] = "Bơi",
+	["lock"] = "Khóa",
+	["target"] = "Mục tiêu",
+	["nearest"] = "Gần nhất",
+	["random"] = "Ngẫu nhiên",
+	["mode"] = "Chế độ",
+	["type"] = "Loại",
+	["list"] = "Danh sách",
+	["menu"] = "Menu",
+	["tab"] = "Tab",
+	["button"] = "Nút",
+	["option"] = "Tùy chọn",
+	["options"] = "Tùy chọn",
+	["config"] = "Cấu hình",
+	["configs"] = "Cấu hình",
+	["default"] = "Mặc định",
+	["custom"] = "Tùy chỉnh",
+	["delay"] = "Độ trễ",
+	["cooldown"] = "Hồi chiêu",
+	["ping"] = "Ping",
+	["fps"] = "FPS",
+}
+
+for en, vi in pairs(EXTRA_EN_TO_VI) do
+	if not EN_TO_VI[en] then
+		EN_TO_VI[en] = vi
+		table.insert(sortedEnKeys, en)
+	end
+end
+table.sort(sortedEnKeys, function(a, b)
+	return #a > #b
+end)
+
+local originalTexts = setmetatable({}, { __mode = "k" })
+local currentLang = "ORIG" -- "ORIG" | "VI" | "EN"
+
+local function escapePattern(s)
+	return s:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+end
+
+local function caseInsensitivePattern(word)
+	local p = escapePattern(word)
+	return p:gsub("%a", function(c)
+		return "[" .. string.lower(c) .. string.upper(c) .. "]"
+	end)
+end
+
+local function translateText(str, mode)
+	if typeof(str) ~= "string" then
+		return str
+	end
+	if str:match("^%s*$") then
+		return str
+	end
+
+	if mode == "VI" then
+		local trimmed = str:match("^%s*(.-)%s*$")
+		local lowerTrimmed = string.lower(trimmed)
+		if EN_TO_VI[lowerTrimmed] then
+			local lead = str:match("^(%s*)") or ""
+			local trail = str:match("(%s*)$") or ""
+			return lead .. EN_TO_VI[lowerTrimmed] .. trail
+		end
+
+		local out = str
+		for _, en in ipairs(sortedEnKeys) do
+			local vi = EN_TO_VI[en]
+			out = out:gsub(caseInsensitivePattern(en), vi)
+		end
+		return out
+	elseif mode == "EN" then
+		local trimmed = str:match("^%s*(.-)%s*$")
+		if VI_TO_EN[trimmed] then
+			local lead = str:match("^(%s*)") or ""
+			local trail = str:match("(%s*)$") or ""
+			return lead .. VI_TO_EN[trimmed] .. trail
+		end
+
+		local out = str
+		for _, vi in ipairs(sortedViKeys) do
+			local en = VI_TO_EN[vi]
+			out = out:gsub(escapePattern(vi), en)
+		end
+		return out
+	end
+
+	return str
+end
+
+local function applyLanguageToGui(mode)
+	local targets = { CoreGui }
+	local lp = Players.LocalPlayer
+	if lp and lp:FindFirstChild("PlayerGui") then
+		table.insert(targets, lp.PlayerGui)
+	end
+
+	for _, root in ipairs(targets) do
+		for _, obj in ipairs(root:GetDescendants()) do
+			if obj.Name ~= "LangFixLagBar" and (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then
+				local prevVi = originalTexts[obj] and translateText(originalTexts[obj], "VI")
+				local prevEn = originalTexts[obj] and translateText(originalTexts[obj], "EN")
+				if originalTexts[obj] == nil or (obj.Text ~= originalTexts[obj] and obj.Text ~= prevVi and obj.Text ~= prevEn) then
+					originalTexts[obj] = obj.Text
+				end
+
+				local base = originalTexts[obj]
+				if mode == "ORIG" then
+					obj.Text = base
+				else
+					obj.Text = translateText(base, mode)
+				end
+			end
+		end
+	end
+end
+
+-- 3. TẠO NÚT DỊCH VI / EN GỌN NHẸ
+local function createLangBar()
+	local parentGui = CoreGui
+	pcall(function()
+		if gethui then
+			parentGui = gethui()
+		end
+	end)
+
+	if parentGui:FindFirstChild("LangFixLagBar") then
+		parentGui.LangFixLagBar:Destroy()
+	end
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "LangFixLagBar"
+	sg.ResetOnSpawn = false
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.Parent = parentGui
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.Size = UDim2.new(0, 174, 0, 32)
+	holder.Position = UDim2.new(0, 12, 0.5, -16)
+	holder.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
+	holder.BorderSizePixel = 0
+	holder.Active = true
+	holder.Draggable = true
+	holder.Parent = sg
+
+	Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 8)
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = holder
+
+	local function makeBtn(label, callback)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(0, 76, 0, 24)
+		btn.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.TextSize = 12
+		btn.Font = Enum.Font.GothamBold
+		btn.Text = label
+		btn.BorderSizePixel = 0
+		btn.Parent = holder
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+		btn.MouseButton1Click:Connect(callback)
+		return btn
+	end
+
+	local viBtn = makeBtn("Sang Việt", function()
+		currentLang = (currentLang == "VI") and "ORIG" or "VI"
+		applyLanguageToGui(currentLang)
+	end)
+
+	local enBtn = makeBtn("Sang Anh", function()
+		currentLang = (currentLang == "EN") and "ORIG" or "EN"
+		applyLanguageToGui(currentLang)
+	end)
+
+	task.spawn(function()
+		while sg.Parent do
+			viBtn.BackgroundColor3 = (currentLang == "VI") and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(40, 44, 56)
+			enBtn.BackgroundColor3 = (currentLang == "EN") and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(40, 44, 56)
+			task.wait(0.3)
+		end
+	end)
+end
+
+createLangBar()
+
+-- 4. CHẠY SCRIPT ARC/v7.luau
+task.spawn(function()
+	local ok, err = pcall(function()
+		local source = game:HttpGet(TARGET_SCRIPT_URL)
+		local fn = loadstring(source)
+		if fn then
+			fn()
+		end
+	end)
+	if not ok then
+		warn("[Wrapper] Lỗi khi tải ARC/v7.luau:", err)
+	end
+end)
