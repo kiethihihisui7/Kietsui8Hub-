@@ -5,7 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local CoreGui = game:GetService("CoreGui")
 
-local TARGET_SCRIPT_URL = "https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Trident/v6.1.luau"
+local TARGET_SCRIPT_URL = "loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Trident/v8.luau"))()"
 local TARGET_FPS = 60
 
 -- 1. FIX LAG SIÊU MƯỢT (40 - 60 FPS)
