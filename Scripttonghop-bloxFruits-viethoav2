@@ -1,4 +1,4 @@
--- Script Tổng Hợp (5 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
+-- Script Tổng Hợp (7 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 
@@ -39,6 +39,11 @@ local Scripts = {
 		Name = "6."CHEAT V1 MỚI (Việt Hóa)",
 		Tag = "v2",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui7-Hub-/refs/heads/main/Cheat-v1-viet-hoa-main"
+	},
+    {
+		Name = "7." âchao MỚI (Việt Hóa)",
+		Tag = "v3",
+		Url = "https://raw.githubusercontent.com/kazzzmo/Bloxfruitsnokey/refs/heads/main/achaotic.lua"
 	}
 }
 
