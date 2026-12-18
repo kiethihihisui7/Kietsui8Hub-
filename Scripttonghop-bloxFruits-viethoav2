@@ -11,27 +11,27 @@ end
 
 local Scripts = {
 	{
-		Name = "1. Trident v6.1 (Việt Hóa)",
-		Tag = "v6.1",
-		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Trident-v6.1-viet-hoa-main"
+		Name = "1. Trident v8 MỚI UPDATE(Việt Hóa)",
+		Tag = "v8",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Trident-v8-viet-hoa-main"
 	},
 	{
-		Name = "2. BackHubKid v2 (Việt Hóa)",
+		Name = "2. BackHubKid v2 ĐANG UPDATE(Việt Hóa)",
 		Tag = "v2",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/backhubkid-viet-hoa-v2-main.raw"
 	},
 	{
-		Name = "3. Ember Script v8 (Việt Hóa)",
+		Name = "3. Ember Script v8 ĐANG UPDATE(Việt Hóa)",
 		Tag = "v8",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Ember-script-viet-hoa-v8-main"
 	},
 	{
-		Name = "4. Ganz v7 (Việt Hóa)",
+		Name = "4. Ganz v7 ĐANG UPDATE (Việt Hóa)",
 		Tag = "v7",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Ganzv7-viet-hoa-raw-main"
 	},
 	{
-		Name = "5. Arcylic ARC v7 (Việt Hóa)",
+		Name = "5. Arcylic ARC v7 ĐANG UPDATE(Việt Hóa)",
 		Tag = "v7",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Arcylic-ARC-v7-viet-hoa-main"
 	}
