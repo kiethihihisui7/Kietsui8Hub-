@@ -34,6 +34,11 @@ local Scripts = {
 		Name = "5. Arcylic ARC v7 ĐANG UPDATE(Việt Hóa)",
 		Tag = "v7",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Arcylic-ARC-v7-viet-hoa-main"
+	},
+    {
+		Name = "6."CHEAT V1 MỚI (Việt Hóa)",
+		Tag = "v2",
+		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui7-Hub-/refs/heads/main/Cheat-v1-viet-hoa-main"
 	}
 }
 
