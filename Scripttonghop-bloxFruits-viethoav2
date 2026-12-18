@@ -1,4 +1,4 @@
--- Script Tổng Hợp (7 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
+-- Script Tổng Hợp (8 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 
@@ -44,6 +44,13 @@ local Scripts = {
 		Name = "7." âchao MỚI (Việt Hóa)",
 		Tag = "v3",
 		Url = "https://raw.githubusercontent.com/kazzzmo/Bloxfruitsnokey/refs/heads/main/achaotic.lua"
+	},
+    {
+		Name = "6."CHEAT V1 MỚI (Việt Hóa)",
+		Tag = "v2",
+		Url = "getgenv().Key = 'bananahubcrackedbyx2rune';
+getgenv().__BANANA_SCRIPT_ROUTE = "mainbf";
+loadstring(http_request({Url="https://api.luaw.dev/files/v2/loaders/2fjgshkp97ydh9x546qfax2ytxywuvqx.lua",Method="GET"}).Body)();"
 	}
 }
 
