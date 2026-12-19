@@ -1,4 +1,4 @@
--- Script Tổng Hợp (8 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
+-- Script Tổng Hợp (15 Hub - Xanh Ngọc Viền Vàng + Nút K Xanh Dương)
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 
@@ -35,23 +35,61 @@ local Scripts = {
 		Tag = "v7",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui8Hub-/refs/heads/main/Arcylic-ARC-v7-viet-hoa-main"
 	},
-    {
-		Name = "6."CHEAT V1 MỚI (Việt Hóa)",
+	{
+		Name = "6. CHEAT V1 MỚI (Việt Hóa)",
 		Tag = "v2",
 		Url = "https://raw.githubusercontent.com/kiethihihisui7/Kietsui7-Hub-/refs/heads/main/Cheat-v1-viet-hoa-main"
 	},
-    {
-		Name = "7." âchao MỚI (Việt Hóa)",
+	{
+		Name = "7. Achaotic MỚI (Việt Hóa)",
 		Tag = "v3",
 		Url = "https://raw.githubusercontent.com/kazzzmo/Bloxfruitsnokey/refs/heads/main/achaotic.lua"
 	},
-    {
-		Name = "8."bananahub V3 MỚI (Việt Hóa)",
+	{
+		Name = "8. BananaHub V3 MỚI (Việt Hóa)",
 		Tag = "v3",
-		Url = "getgenv().Key = 'bananahubcrackedbyx2rune';
-getgenv().__BANANA_SCRIPT_ROUTE = "mainbf";
-loadstring(http_request({Url="https://api.luaw.dev/files/v2/loaders/2fjgshkp97ydh9x546qfax2ytxywuvqx.lua",Method="GET"}).Body)();"
-	}
+		Code = [[
+getgenv().Key = 'bananahubcrackedbyx2rune'
+getgenv().__BANANA_SCRIPT_ROUTE = "mainbf"
+loadstring(http_request({Url="https://api.luaw.dev/files/v2/loaders/2fjgshkp97ydh9x546qfax2ytxywuvqx.lua",Method="GET"}).Body)()
+]]
+	},
+	-- 7 Script Blox Fruits thêm mới
+	{
+		Name = "9. Trapreal Hub (Blox Fruits)",
+		Tag = "BF",
+		Url = "https://raw.githubusercontent.com/kazzzmo/Bloxfruitsnokey/refs/heads/main/TraprealHub.lua"
+	},
+	{
+		Name = "10. Achaotic BF (Blox Fruits)",
+		Tag = "BF",
+		Url = "https://raw.githubusercontent.com/kazzzmo/Bloxfruitsnokey/refs/heads/main/achaotic.lua"
+	},
+	{
+		Name = "11. Momom Hub (Blox Fruits)",
+		Tag = "BF",
+		Url = "https://raw.githubusercontent.com/kazzzmo/bloxfr/refs/heads/main/momom.lua"
+	},
+	{
+		Name = "12. Nani BF Main (Blox Fruits)",
+		Tag = "BF",
+		Url = "https://raw.githubusercontent.com/kazzzmo/nani/refs/heads/main/bloxfruitsmain.lua"
+	},
+	{
+		Name = "13. V36 Việt Hóa (Blox Fruits)",
+		Tag = "V36",
+		Url = "https://raw.githubusercontent.com/gojosatoru751/scriptdz/refs/heads/main/V36viet.lua"
+	},
+	{
+		Name = "14. Redz Hub v8 (Blox Fruits)",
+		Tag = "v8",
+		Url = "https://raw.githubusercontent.com/bloxfruitsnokey/Redz-Hub/refs/heads/main/Redz/v8.luau"
+	},
+	{
+		Name = "15. Yin Hub Keyless (Blox Fruits)",
+		Tag = "Keyless",
+		Url = "https://raw.githubusercontent.com/Lboydz/script/refs/heads/main/yinhub-keyless.lua"
+	},
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -126,7 +164,7 @@ local subTitle = Instance.new("TextLabel")
 subTitle.Size = UDim2.new(1, -130, 0, 16)
 subTitle.Position = UDim2.new(0, 56, 0, 29)
 subTitle.BackgroundTransparency = 1
-subTitle.Text = "Kietsui8 Hub"
+subTitle.Text = "Kietsui8 Hub (15 Scripts)"
 subTitle.TextColor3 = Color3.fromRGB(175, 205, 198)
 subTitle.TextSize = 12
 subTitle.Font = Enum.Font.Gotham
@@ -203,7 +241,7 @@ local infoPage = Instance.new("TextLabel")
 infoPage.Size = UDim2.new(1, -6, 1, -6)
 infoPage.Position = UDim2.new(0, 3, 0, 3)
 infoPage.BackgroundColor3 = Color3.fromRGB(20, 50, 45)
-infoPage.Text = "Danh sách 5 script Việt Hóa:\n• Trident v6.1\n• BackHubKid v2\n• Ember Script v8\n• Ganz v7\n• Arcylic ARC v7\n\nBấm nút thu nhỏ (-) để dùng nút vuông K màu xanh dương."
+infoPage.Text = "Danh sách 15 script (Việt Hóa + Blox Fruits):\n• 1-8: Hub Việt Hóa & BananaHub\n• 9-15: Trapreal, Achaotic, Momom, Nani, V36, Redz v8, Yin Hub\n\nBấm nút thu nhỏ (-) để dùng nút vuông K màu xanh dương."
 infoPage.TextColor3 = Color3.fromRGB(225, 238, 234)
 infoPage.TextSize = 13
 infoPage.Font = Enum.Font.Gotham
@@ -234,7 +272,7 @@ local function runScript(item, btn)
 
 	task.spawn(function()
 		local ok, err = pcall(function()
-			local source = game:HttpGet(item.Url)
+			local source = item.Code or game:HttpGet(item.Url)
 			local fn = loadstring(source)
 			if type(fn) == "function" then
 				fn()
