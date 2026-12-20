@@ -1,3 +1,4 @@
+
 --// Grow a Garden - Festive Hub V3.1 (Locked #1 Sell All Christmas)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -324,8 +325,8 @@ FloatStroke.Thickness = 2.5
 FloatStroke.Color = Color3.fromRGB(255, 206, 56)
 
 local Panel = Instance.new("Frame")
-Panel.Size = UDim2.new(0, 400, 0, 270)
-Panel.Position = UDim2.new(0.5, -200, 0.5, -135)
+Panel.Size = UDim2.new(0, 440, 0, 280)
+Panel.Position = UDim2.new(0.5, -220, 0.5, -140)
 Panel.BackgroundColor3 = Color3.fromRGB(18, 16, 20)
 Panel.Active = true
 Panel.Draggable = true
@@ -348,41 +349,46 @@ Header.BackgroundColor3 = Color3.fromRGB(34, 14, 18)
 Instance.new("UICorner", Header).CornerRadius = UDim2.new(0, 12)
 
 local Brand = Instance.new("TextLabel", Header)
-Brand.Size = UDim2.new(0.45, 0, 1, 0)
+Brand.Size = UDim2.new(0.36, 0, 1, 0)
 Brand.Position = UDim2.new(0, 12, 0, 0)
 Brand.BackgroundTransparency = 1
 Brand.Text = "🇻🇳 SANTA #1 V3.1"
 Brand.TextColor3 = Color3.fromRGB(255, 215, 64)
 Brand.Font = Enum.Font.GothamBlack
-Brand.TextSize = 14
+Brand.TextSize = 13
 Brand.TextXAlignment = Enum.TextXAlignment.Left
 
 local TabHolder = Instance.new("Frame", Header)
-TabHolder.Size = UDim2.new(0.53, 0, 0, 30)
-TabHolder.Position = UDim2.new(0.46, 0, 0.5, -15)
+TabHolder.Size = UDim2.new(0.62, 0, 0, 30)
+TabHolder.Position = UDim2.new(0.37, 0, 0.5, -15)
 TabHolder.BackgroundTransparency = 1
 local TabLayout = Instance.new("UIListLayout", TabHolder)
 TabLayout.FillDirection = Enum.FillDirection.Horizontal
 TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-TabLayout.Padding = UDim.new(0, 6)
+TabLayout.Padding = UDim.new(0, 5)
 
 local Pages = {}
-local PageNames = { "Garden", "Candy", "System" }
+local PageNames = { "Menu", "Garden", "Candy", "System" }
+local ActiveTab = "Menu"
+
 for _, pName in ipairs(PageNames) do
     local page = Instance.new("Frame", Panel)
     page.Size = UDim2.new(1, -16, 1, -64)
     page.Position = UDim2.new(0, 8, 0, 56)
     page.BackgroundTransparency = 1
-    page.Visible = (pName == "Garden")
+    page.Visible = (pName == ActiveTab)
     Pages[pName] = page
 
-    local grid = Instance.new("UIGridLayout", page)
-    grid.CellSize = UDim2.new(0.485, 0, 0, 62)
-    grid.CellPadding = UDim2.new(0.03, 0, 0, 10)
+    if pName ~= "Menu" then
+        local grid = Instance.new("UIGridLayout", page)
+        grid.CellSize = UDim2.new(0.485, 0, 0, 62)
+        grid.CellPadding = UDim2.new(0.03, 0, 0, 10)
+    end
 end
 
 local TabButtons = {}
 local function switchTab(target)
+    ActiveTab = target
     for name, page in pairs(Pages) do
         page.Visible = (name == target)
         if TabButtons[name] then
@@ -393,8 +399,8 @@ end
 
 for _, pName in ipairs(PageNames) do
     local tBtn = Instance.new("TextButton", TabHolder)
-    tBtn.Size = UDim2.new(0, 64, 1, 0)
-    tBtn.BackgroundColor3 = (pName == "Garden") and Color3.fromRGB(218, 37, 29) or Color3.fromRGB(52, 34, 38)
+    tBtn.Size = UDim2.new(0, 60, 1, 0)
+    tBtn.BackgroundColor3 = (pName == ActiveTab) and Color3.fromRGB(218, 37, 29) or Color3.fromRGB(52, 34, 38)
     tBtn.Text = pName
     tBtn.TextColor3 = Color3.new(1, 1, 1)
     tBtn.Font = Enum.Font.GothamBold
@@ -402,6 +408,13 @@ for _, pName in ipairs(PageNames) do
     Instance.new("UICorner", tBtn).CornerRadius = UDim2.new(0, 8)
     TabButtons[pName] = tBtn
     tBtn.MouseButton1Click:Connect(function() switchTab(pName) end)
+end
+
+local RefreshCallbacks = {}
+local function refreshAllCards()
+    for _, fn in ipairs(RefreshCallbacks) do
+        pcall(fn)
+    end
 end
 
 local function makeCard(parent, title, subtitle, getState, setState)
@@ -442,10 +455,92 @@ local function makeCard(parent, title, subtitle, getState, setState)
 
     card.MouseButton1Click:Connect(function()
         setState(not getState())
-        refresh()
+        refreshAllCards()
     end)
+    table.insert(RefreshCallbacks, refresh)
     refresh()
 end
+
+--// Tab Menu (Menu chính)
+local MenuBanner = Instance.new("Frame", Pages.Menu)
+MenuBanner.Size = UDim2.new(1, 0, 0, 92)
+MenuBanner.Position = UDim2.new(0, 0, 0, 0)
+MenuBanner.BackgroundColor3 = Color3.fromRGB(28, 22, 28)
+Instance.new("UICorner", MenuBanner).CornerRadius = UDim2.new(0, 12)
+local MenuStroke = Instance.new("UIStroke", MenuBanner)
+MenuStroke.Thickness = 1.2
+MenuStroke.Color = Color3.fromRGB(255, 206, 56)
+
+local MenuTitle = Instance.new("TextLabel", MenuBanner)
+MenuTitle.Size = UDim2.new(1, -20, 0, 26)
+MenuTitle.Position = UDim2.new(0, 12, 0, 8)
+MenuTitle.BackgroundTransparency = 1
+MenuTitle.Text = "MENU CHÍNH • FESTIVE HUB V3.1"
+MenuTitle.TextColor3 = Color3.fromRGB(255, 215, 64)
+MenuTitle.Font = Enum.Font.GothamBlack
+MenuTitle.TextSize = 13
+MenuTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local MenuStatus = Instance.new("TextLabel", MenuBanner)
+MenuStatus.Size = UDim2.new(1, -20, 0, 46)
+MenuStatus.Position = UDim2.new(0, 12, 0, 36)
+MenuStatus.BackgroundTransparency = 1
+MenuStatus.Text = ""
+MenuStatus.TextColor3 = Color3.fromRGB(215, 215, 225)
+MenuStatus.Font = Enum.Font.Gotham
+MenuStatus.TextSize = 11
+MenuStatus.TextWrapped = true
+MenuStatus.TextXAlignment = Enum.TextXAlignment.Left
+MenuStatus.TextYAlignment = Enum.TextYAlignment.Top
+
+local MenuActions = Instance.new("Frame", Pages.Menu)
+MenuActions.Size = UDim2.new(1, 0, 0, 102)
+MenuActions.Position = UDim2.new(0, 0, 0, 104)
+MenuActions.BackgroundTransparency = 1
+
+local MenuGrid = Instance.new("UIGridLayout", MenuActions)
+MenuGrid.CellSize = UDim2.new(0.485, 0, 0, 46)
+MenuGrid.CellPadding = UDim2.new(0.03, 0, 0, 10)
+
+local function makeQuickBtn(text, color, callback)
+    local b = Instance.new("TextButton", MenuActions)
+    b.BackgroundColor3 = color
+    b.Text = text
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 12
+    Instance.new("UICorner", b).CornerRadius = UDim2.new(0, 10)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local toggleAllBtn = makeQuickBtn("⚡ Bật All Auto", Color3.fromRGB(34, 139, 78), function()
+    local nextState = not (State.AutoCollectAll and State.AutoSellAll and State.AutoCandyTP)
+    State.AutoCollectAll = nextState
+    State.AutoSellAll = nextState
+    State.AutoCandyTP = nextState
+    refreshAllCards()
+end)
+
+makeQuickBtn("🌿 Sang Garden", Color3.fromRGB(185, 34, 34), function() switchTab("Garden") end)
+makeQuickBtn("🍬 Sang Candy", Color3.fromRGB(52, 96, 178), function() switchTab("Candy") end)
+makeQuickBtn("🙈 Ẩn Menu", Color3.fromRGB(70, 70, 82), function() Panel.Visible = false end)
+
+local function refreshMenuStatus()
+    local function tag(v) return v and "ON" or "OFF" end
+    MenuStatus.Text = string.format(
+        "• Nhặt Festive: %s   |   Auto Bán #1: %s\n• TP Candy: %s      |   Anti-AFK: %s",
+        tag(State.AutoCollectAll),
+        tag(State.AutoSellAll),
+        tag(State.AutoCandyTP),
+        tag(State.AntiAFK)
+    )
+    local allOn = State.AutoCollectAll and State.AutoSellAll and State.AutoCandyTP
+    toggleAllBtn.Text = allOn and "🛑 Tắt All Auto" or "⚡ Bật All Auto"
+    toggleAllBtn.BackgroundColor3 = allOn and Color3.fromRGB(153, 38, 38) or Color3.fromRGB(34, 139, 78)
+end
+table.insert(RefreshCallbacks, refreshMenuStatus)
+refreshMenuStatus()
 
 -- Tab Garden
 makeCard(Pages.Garden, "Nhặt All Festive", "12 loại • All vườn",
@@ -507,3 +602,4 @@ end)
 FloatBtn.MouseButton1Click:Connect(function()
     Panel.Visible = not Panel.Visible
 end)
+
