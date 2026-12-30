@@ -1,4 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 (SEA 1-2-3 + MULTI-THEME + VI/EN)
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 (SEA 1-2-3 + MULTI-THEME + V4 0.01s + BRING 4 + LV 650/1450)
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -27,7 +27,8 @@ local C = {
     Whitelist = "", Pos = false, SavedPoints = {},
     ChestSilver = true, ChestGold = true, ChestDiamond = true,
     ChestHop = false, ChestCount = 0, Lag = 0,
-    FastAttackV2 = true, FastAttackV3 = true,
+    FastAttackV2 = true, FastAttackV3 = true, FastAttackV4 = true,
+    FarmLv650 = false, FarmLv1450 = false,
     Lang = "VI", MenuMode = "TET",
 }
 pcall(function()
@@ -45,7 +46,7 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng (Cuộn Tab + Đa Theme) 🧧",
+        boot = "Qtop8b2 Tết sẵn sàng (V4 0.01s + Gom 4 + Lv 650/1450) 🧧",
         boot_done = "Qtop8b2 Tết sẵn sàng (400 tính năng) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400 tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
@@ -84,10 +85,13 @@ local L10N = {
         ui_locked = "Đã khóa kéo giao diện",
         ui_unlocked = "Đã mở khóa kéo giao diện",
         height_set = "Đã đặt độ cao farm: ",
+        bring_done = "Đã gom quái 4, bắt đầu đánh ",
+        lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
+        lv_farm = "Đang cày lên Lv %d (hiện %d)",
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready (Scroll Tabs + Multi-Theme) 🧧",
+        boot = "Qtop8b2 Tet ready (V4 0.01s + Bring 4 + Lv 650/1450) 🧧",
         boot_done = "Qtop8b2 Tet ready (400 features) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400 features)...",
         input_ph = "Type for #%d then Enter",
@@ -126,6 +130,9 @@ local L10N = {
         ui_locked = "UI drag locked",
         ui_unlocked = "UI drag unlocked",
         height_set = "Farm height set: ",
+        bring_done = "Grouped 4 mobs, attacking ",
+        lv_done = "Reached Lv %d (ready for %s)",
+        lv_farm = "Farming to Lv %d (now %d)",
     },
 }
 local function tr(key, ...)
@@ -336,7 +343,7 @@ local function goTo(pos, name)
     manual = false
 end
 
--------------------- FAST ATTACK V3 (ĐÁNH QUÁI SIÊU NHANH) --------------------
+-------------------- FAST ATTACK V4 (0.01s) --------------------
 local function equip(kind)
     local c, _, hum = char()
     if not c then return end
@@ -391,10 +398,11 @@ end
 
 local lastAttack = 0
 local function attack(range)
+    local v4 = C.FastAttackV4 or on(301)
     local v3 = on(301) or C.FastAttackV3
     local v2 = on(112) or C.FastAttackV2
     local v1 = on(5)
-    local interval = v3 and 0.055 or (v2 and 0.10 or (v1 and 0.15 or 0.32))
+    local interval = v4 and 0.01 or (v3 and 0.055 or (v2 and 0.10 or (v1 and 0.15 or 0.32)))
     if os.clock() - lastAttack < interval then return end
     lastAttack = os.clock()
 
@@ -405,14 +413,14 @@ local function attack(range)
     if not tool then return end
 
     local hits, head = {}, nil
-    local maxDist = range or (v3 and 95 or (v2 and 75 or 55))
+    local maxDist = range or (v4 and 115 or (v3 and 95 or (v2 and 75 or 55)))
     for _, m in ipairs(enemies()) do
         local hum, root = mobParts(m)
         if hum and (root.Position - hrp.Position).Magnitude <= maxDist then
             local part = m:FindFirstChild("Head") or root
             head = head or part
             table.insert(hits, {m, part})
-            if #hits >= (v3 and 14 or 8) then break end
+            if #hits >= (v4 and 18 or (v3 and 14 or 8)) then break end
         end
     end
     if not head then return end
@@ -425,7 +433,7 @@ local function attack(range)
             local regHit = net and net:FindFirstChild("RE/RegisterHit")
             if regAtk then regAtk:FireServer(interval) end
             if regHit then
-                if v3 then
+                if v4 or v3 then
                     regHit:FireServer(head, hits, {}, true)
                 elseif v2 then
                     regHit:FireServer(head, hits, {})
@@ -449,7 +457,7 @@ local function skill(key)
     end)
 end
 
--------------------- TARGET --------------------
+-------------------- TARGET & GOM QUÁI 4 --------------------
 local black = setmetatable({}, {__mode = "k"})
 local function matchNames(raw, names)
     if not names then return true end
@@ -495,21 +503,39 @@ local function spawnPos(names)
 end
 
 local lastBring = 0
-local function bring(target, anchor)
-    if os.clock() - lastBring < 0.16 then return end
+local function bring(target, anchor, customCap)
+    if os.clock() - lastBring < 0.08 then return 0 end
     lastBring = os.clock()
     local count = 0
-    local cap = (on(301) or on(115) or on(112)) and 14 or 5
+    local cap = customCap or ((on(301) or on(115) or on(112)) and 14 or 4)
+    local offsets = {
+        Vector3.new(0, 0, 0),
+        Vector3.new(3.5, 0, 0),
+        Vector3.new(-3.5, 0, 0),
+        Vector3.new(0, 0, 3.5),
+    }
     for _, m in ipairs(enemies()) do
         local hum, root = mobParts(m)
         if hum and clean(m.Name) == clean(target.Name)
             and (root.Position - anchor).Magnitude <= C.BringRadius then
-            root.CFrame = CFrame.new(anchor)
+            local off = offsets[(count % #offsets) + 1] or Vector3.zero
+            root.CFrame = CFrame.new(anchor + off)
             root.CanCollide = false
             hum.WalkSpeed, hum.JumpPower = 0, 0
             count += 1
             if count >= cap then break end
         end
+    end
+    return count
+end
+
+local function bringBeforeFight(mob, anchor, valid)
+    if not (on(4) or on(115)) then return end
+    local deadline = os.clock() + 0.55
+    while K7.alive and valid() and mob.Parent and os.clock() < deadline do
+        local got = bring(mob, anchor, 4)
+        if got >= 4 then break end
+        task.wait(0.08)
     end
 end
 
@@ -520,6 +546,11 @@ local function fight(mob, valid)
     local anchor = root.Position
     log(tr("go_mob") .. clean(mob.Name))
     if not travel(anchor + Vector3.new(0, C.Height + 5, 0), valid) then return end
+
+    if on(4) or on(115) then
+        bringBeforeFight(mob, anchor, valid)
+        log(tr("bring_done") .. clean(mob.Name))
+    end
 
     local lastHp, lastHit = hum.Health, os.clock()
     while K7.alive and valid() and mob.Parent and hum.Health > 0 do
@@ -538,18 +569,18 @@ local function fight(mob, valid)
         if mastery then kind = C.Mastery end
         equip(kind)
         if on(118) or on(113) or on(308) or not c:FindFirstChild("HasBuso") then buso() end
-        if on(4) then bring(mob, anchor) end
+        if on(4) or on(115) then bring(mob, anchor, on(115) and 14 or 4) end
 
         local curRoot = mob:FindFirstChild("HumanoidRootPart")
         if curRoot then anchor = curRoot.Position end
-        local at = on(4) and anchor or (curRoot and curRoot.Position or anchor)
+        local at = (on(4) or on(115)) and anchor or (curRoot and curRoot.Position or anchor)
         local h = math.clamp(tonumber(C.Height) or 8, 2, 50)
         if on(303) then h = math.max(6, h) end
         hrp.AssemblyLinearVelocity = Vector3.zero
         hrp.AssemblyAngularVelocity = Vector3.zero
         hrp.CFrame = CFrame.new(at + Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(-90), 0, 0)
 
-        attack((on(301) or C.FastAttackV3) and 98 or 78)
+        attack(115)
         if on(151) then
             for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
                 skill(k)
@@ -566,7 +597,7 @@ local function fight(mob, valid)
             return
         end
         log(("%s HP %d"):format(clean(mob.Name), hum.Health))
-        task.wait(0.06)
+        task.wait(0.02)
     end
 end
 
@@ -710,6 +741,17 @@ local function farmLevel(valid)
             if p then travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid) else task.wait(0.45) end
         end
     end
+end
+
+local function farmMilestone(targetLv, nextSeaName, valid)
+    local lv = dataValue("Level")
+    if lv >= targetLv then
+        log(tr("lv_done", targetLv, nextSeaName))
+        return false
+    end
+    log(tr("lv_farm", targetLv, lv))
+    farmLevel(valid)
+    return true
 end
 
 -------------------- TASKS (rương, trái) --------------------
@@ -1300,6 +1342,35 @@ for i, o in ipairs({{"ChestSilver", "↳ 🪙 Rương Bạc"},
     bind(b.Activated, function() C[key] = not C[key] save() show() end)
 end
 
+-- Nút bật/tắt nhanh Farm Level 650 & 1450 trên Tab 1
+local milestoneRefreshers = {}
+for i, o in ipairs({
+    {"FarmLv650", "🎯 Farm Level 650 (Sea 1 → 2)"},
+    {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
+}) do
+    local key = o[1]
+    local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
+        TextXAlignment = Enum.TextXAlignment.Left, Text = o[2]}, page)
+    local r = {btn = b, name = o[2], tab = 1}
+    rows[key] = r
+    decorate(b, r)
+    r.mark.Visible = false
+    local function show()
+        local t = curTheme()
+        r.switch.BackgroundColor3 = C[key] and t.onBg or t.muted
+        r.knob.Position = UDim2.fromOffset(C[key] and 18 or 2, 2)
+        r.knob.BackgroundColor3 = C[key] and t.onKnob or WHITE
+    end
+    table.insert(milestoneRefreshers, show)
+    show()
+    bind(b.Activated, function()
+        C[key] = not C[key]
+        save()
+        show()
+        log((C[key] and tr("toggle_on") or tr("toggle_off")) .. o[2])
+    end)
+end
+
 bind(search.FocusLost, function()
     if pending then
         local r, text = rows[pending], search.Text
@@ -1348,11 +1419,12 @@ bind(heightBox.FocusLost, function()
     heightBox.Text = "📏 Độ cao farm: " .. tostring(C.Height)
 end)
 
--- Hàng nút chọn nhanh màu sắc giao diện trên tab 1
-local themeBar = new("Frame", {Size = UDim2.new(1, -8, 0, 56), LayoutOrder = 1,
+-- Dải chấm màu nhỏ gọn trên tab 1
+local themeBar = new("Frame", {Size = UDim2.new(1, -8, 0, 22), LayoutOrder = 1,
     BackgroundTransparency = 1, ZIndex = 5}, page)
-local themeGrid = new("UIGridLayout", {CellSize = UDim2.fromOffset(108, 25),
-    CellPadding = UDim2.fromOffset(5, 5), SortOrder = Enum.SortOrder.LayoutOrder}, themeBar)
+new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder,
+    VerticalAlignment = Enum.VerticalAlignment.Center}, themeBar)
 local themeButtons = {}
 
 local function applyMenuTheme()
@@ -1405,18 +1477,18 @@ local function applyMenuTheme()
     for key, btn in pairs(themeButtons) do
         local tk = THEMES[key]
         local active = C.MenuMode == key
-        btn.BackgroundColor3 = tk.header
-        btn.TextColor3 = tk.accent
+        btn.BackgroundColor3 = tk.accent
         local st = btn:FindFirstChildOfClass("UIStroke")
         if st then
-            st.Color = active and WHITE or tk.accent
-            st.Thickness = active and 2 or 1
+            st.Color = active and WHITE or tk.header
+            st.Thickness = active and 2.2 or 1
         end
     end
     for n in pairs(rows) do
         if type(n) == "number" then draw(n) end
     end
     for _, fn in ipairs(chestToggleRefreshers) do fn() end
+    for _, fn in ipairs(milestoneRefreshers) do fn() end
     filter()
 end
 
@@ -1430,9 +1502,10 @@ end
 
 for idx, key in ipairs(THEME_ORDER) do
     local tk = THEMES[key]
-    local tb = button({Size = UDim2.fromOffset(108, 25), LayoutOrder = idx,
-        Text = tk.label, TextSize = 11, BackgroundColor3 = tk.header, TextColor3 = tk.accent}, themeBar)
-    new("UIStroke", {Color = tk.accent, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, tb)
+    local tb = button({Size = UDim2.fromOffset(18, 18), LayoutOrder = idx,
+        Text = "", BackgroundColor3 = tk.accent}, themeBar)
+    round(tb, 9)
+    new("UIStroke", {Color = tk.header, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, tb)
     themeButtons[key] = tb
     bind(tb.Activated, function() setTheme(key) end)
 end
@@ -1677,6 +1750,7 @@ end
 
 local BUSY = {1,2,7,8,9,10,11,12,14,15,18,50,51,53,101,102,103,104,105,106,107,108,109,110,111,119,120,121,122,123,124,125,126,127,128,129,130,131}
 local function busy()
+    if C.FarmLv650 or C.FarmLv1450 then return true end
     for _, n in ipairs(BUSY) do if on(n) then return true end end
     return false
 end
@@ -1715,6 +1789,8 @@ local function step()
     elseif on(53) and findMob({Shark = true}) then hunt({Shark = true}, V(53))
     elseif on(10) then local boss = {["Cake Prince"] = true} hunt(alivePresent(boss) and boss or CAKE, V(10))
     elseif on(9) then hunt(BONE, V(9))
+    elseif C.FarmLv650 then farmMilestone(650, "Sea 2", function() return C.FarmLv650 and not manual end)
+    elseif C.FarmLv1450 then farmMilestone(1450, "Sea 3", function() return C.FarmLv1450 and not manual end)
     elseif on(1) then farmLevel(V(1))
     elseif on(2) then local m = findMob() if m then fight(m, V(2)) end
     else if not busy() then hold(false) end end
@@ -1734,10 +1810,10 @@ task.spawn(function()
 end)
 task.spawn(function()
     while K7.alive do
-        if on(1) or on(2) or on(3) or on(113) or on(301) or C.FastAttackV3 then
-            pcall(attack, (on(301) or C.FastAttackV3) and 98 or 78)
+        if on(1) or on(2) or on(3) or on(113) or on(301) or C.FarmLv650 or C.FarmLv1450 or C.FastAttackV4 or C.FastAttackV3 then
+            pcall(attack, 115)
         end
-        task.wait(0.06)
+        task.wait(0.01)
     end
 end)
 task.spawn(function()
@@ -1829,7 +1905,7 @@ local EXT_ITEMS = {
     "Đếm Lì Xì / Rương","Reset Bộ Đếm","Xuất Config Nhanh","Nạp Config Nhanh","Đổi Theme Màu (Qtop8b2)",
     "Dịch Giao Diện Việt / Anh","Đèn Lồng UI","Chế Độ Tiết Kiệm Pin","Khóa Kéo UI","Khởi Động Lại Hub",
     -- 301..312
-    "Fast Attack V3 Turbo","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
+    "Fast Attack V4 (0.01s)","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
     "Auto Ken / Haki Sync","Radar Boss Alert","Auto Buso V2 Check","Smooth Camera Lock","Quick Server Hop Low Ping",
     "Auto Save Every 60s","Export Status Report",
     -- 313..400
@@ -1932,7 +2008,7 @@ for i, label in ipairs(EXT_ITEMS) do
     else
         K7.Add(n, "toggle", function(state)
             if n == 112 then C.FastAttackV2 = state save() end
-            if n == 301 then C.FastAttackV3 = state save() end
+            if n == 301 then C.FastAttackV4 = state C.FastAttackV3 = state save() end
             log((state and tr("toggle_on") or tr("toggle_off")) .. label)
         end)
     end
