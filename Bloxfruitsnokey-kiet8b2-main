@@ -1,4 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 (SEA 1-2-3 + MULTI-THEME + V4 0.01s + BRING 4 + LV 650/1450)
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT (DEFAULT FARM LEVEL)
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -22,21 +22,28 @@ env.K7 = K7
 -------------------- CONFIG --------------------
 local FILE, SAVE = "Qtop8b2TetHub.lua", "Qtop8b2TetHub.json"
 local C = {
-    on = {}, Weapon = "Melee", Mastery = "Blox Fruit", Speed = 260,
+    on = {["1"] = true, ["6"] = true}, Weapon = "Melee", Mastery = "Blox Fruit", Speed = 260,
     Height = 8, BringRadius = 240, WalkSpeed = 0, JumpPower = 0,
     Whitelist = "", Pos = false, SavedPoints = {},
     ChestSilver = true, ChestGold = true, ChestDiamond = true,
-    ChestHop = false, ChestCount = 0, Lag = 0,
+    ChestHop = false, ChestCount = 0, ChristmasCount = 0, Lag = 0,
     FastAttackV2 = true, FastAttackV3 = true, FastAttackV4 = true,
-    FarmLv650 = false, FarmLv1450 = false,
+    FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
     Lang = "VI", MenuMode = "TET",
 }
+local hasSavedCfg = false
 pcall(function()
     local saveFile = (isfile and isfile(SAVE)) and SAVE or ((isfile and isfile("K7TetHub.json")) and "K7TetHub.json" or nil)
     if saveFile then
+        hasSavedCfg = true
         for k, v in pairs(Http:JSONDecode(readfile(saveFile))) do C[k] = v end
     end
 end)
+if not hasSavedCfg then
+    C.on["1"] = true
+    C.on["6"] = true
+    C.FarmChristmas = false
+end
 local function save()
     pcall(function() writefile(SAVE, Http:JSONEncode(C)) end)
 end
@@ -46,9 +53,9 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng (V4 0.01s + Gom 4 + Lv 650/1450) 🧧",
-        boot_done = "Qtop8b2 Tết sẵn sàng (400 tính năng) 🧧",
-        search_ph = "🔎 Tìm trong Qtop8b2 Tết (400 tính năng)...",
+        boot = "Qtop8b2 Tết sẵn sàng · Auto Farm Level (V4 0.01s + Gom 4) 🧧",
+        boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng) 🧧",
+        search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
         height_ph = "📏 Độ cao farm (vd: 8) rồi Enter",
         search_res = "🔎 Kết quả tìm kiếm",
@@ -88,12 +95,14 @@ local L10N = {
         bring_done = "Đã gom quái 4, bắt đầu đánh ",
         lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
+        xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
+        xmas_gift = "Đang nhặt quà Giáng sinh: ",
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready (V4 0.01s + Bring 4 + Lv 650/1450) 🧧",
-        boot_done = "Qtop8b2 Tet ready (400 features) 🧧",
-        search_ph = "🔎 Search Qtop8b2 Tet (400 features)...",
+        boot = "Qtop8b2 Tet ready · Auto Farm Level (V4 0.01s + Bring 4) 🧧",
+        boot_done = "Qtop8b2 Tet ready (400+ features) 🧧",
+        search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
         height_ph = "📏 Farm height (e.g. 8) then Enter",
         search_res = "🔎 Search results",
@@ -133,6 +142,8 @@ local L10N = {
         bring_done = "Grouped 4 mobs, attacking ",
         lv_done = "Reached Lv %d (ready for %s)",
         lv_farm = "Farming to Lv %d (now %d)",
+        xmas_farm = "Farming Christmas event 🎄",
+        xmas_gift = "Collecting Christmas gift: ",
     },
 }
 local function tr(key, ...)
@@ -754,7 +765,7 @@ local function farmMilestone(targetLv, nextSeaName, valid)
     return true
 end
 
--------------------- TASKS (rương, trái) --------------------
+-------------------- TASKS (rương, trái, giáng sinh) --------------------
 local function touch(obj)
     local _, hrp = char()
     if not hrp or not firetouchinterest then return end
@@ -827,6 +838,68 @@ local function storeFruit()
             end
         end
     end
+end
+
+local XMAS_KEYWORDS = {"christmas", "xmas", "santa", "elf", "snow", "ginger", "candy", "reindeer", "yeti", "gift", "ornament", "noel"}
+local function isXmasName(n)
+    local l = tostring(n):lower()
+    for _, kw in ipairs(XMAS_KEYWORDS) do
+        if l:find(kw, 1, true) then return true end
+    end
+    return false
+end
+local function xmasGifts()
+    local out = {}
+    for _, o in ipairs(workspace:GetDescendants()) do
+        if (o:IsA("Model") or o:IsA("BasePart") or o:IsA("Tool"))
+            and isXmasName(o.Name)
+            and (o.Name:lower():find("gift") or o.Name:lower():find("chest") or o.Name:lower():find("present") or o.Name:lower():find("candy") or o.Name:lower():find("ornament"))
+            and (black[o] or 0) < os.clock() then
+            table.insert(out, o)
+        end
+    end
+    return out
+end
+local function findXmasMob()
+    local _, hrp = char()
+    if not hrp then return end
+    local best, dist = nil, math.huge
+    for _, m in ipairs(enemies()) do
+        local _, root = mobParts(m)
+        if root and isXmasName(m.Name) and (black[m] or 0) < os.clock() then
+            local d = (root.Position - hrp.Position).Magnitude
+            if d < dist then best, dist = m, d end
+        end
+    end
+    return best
+end
+local function farmChristmas(valid)
+    log(tr("xmas_farm"))
+    local gifts = xmasGifts()
+    if #gifts > 0 then
+        log(tr("xmas_gift") .. gifts[1].Name)
+        collect(gifts, valid)
+        C.ChristmasCount += 1
+        save()
+        return true
+    end
+    local mob = findXmasMob()
+    if mob then
+        fight(mob, valid)
+        return true
+    end
+    local wo = workspace:FindFirstChild("_WorldOrigin")
+    local locs = wo and wo:FindFirstChild("Locations")
+    if locs then
+        for _, l in ipairs(locs:GetChildren()) do
+            if isXmasName(l.Name) then
+                travel(l:GetPivot().Position + Vector3.new(0, math.max(12, C.Height + 6), 0), valid)
+                return true
+            end
+        end
+    end
+    farmLevel(valid)
+    return true
 end
 
 -------------------- SERVER --------------------
@@ -1342,11 +1415,12 @@ for i, o in ipairs({{"ChestSilver", "↳ 🪙 Rương Bạc"},
     bind(b.Activated, function() C[key] = not C[key] save() show() end)
 end
 
--- Nút bật/tắt nhanh Farm Level 650 & 1450 trên Tab 1
+-- Nút bật/tắt nhanh Farm Level 650, 1450 & Sự kiện Giáng sinh trên Tab 1
 local milestoneRefreshers = {}
 for i, o in ipairs({
     {"FarmLv650", "🎯 Farm Level 650 (Sea 1 → 2)"},
     {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
+    {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
 }) do
     local key = o[1]
     local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
@@ -1750,7 +1824,7 @@ end
 
 local BUSY = {1,2,7,8,9,10,11,12,14,15,18,50,51,53,101,102,103,104,105,106,107,108,109,110,111,119,120,121,122,123,124,125,126,127,128,129,130,131}
 local function busy()
-    if C.FarmLv650 or C.FarmLv1450 then return true end
+    if C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas then return true end
     for _, n in ipairs(BUSY) do if on(n) then return true end end
     return false
 end
@@ -1789,9 +1863,10 @@ local function step()
     elseif on(53) and findMob({Shark = true}) then hunt({Shark = true}, V(53))
     elseif on(10) then local boss = {["Cake Prince"] = true} hunt(alivePresent(boss) and boss or CAKE, V(10))
     elseif on(9) then hunt(BONE, V(9))
+    elseif on(1) then farmLevel(V(1))
     elseif C.FarmLv650 then farmMilestone(650, "Sea 2", function() return C.FarmLv650 and not manual end)
     elseif C.FarmLv1450 then farmMilestone(1450, "Sea 3", function() return C.FarmLv1450 and not manual end)
-    elseif on(1) then farmLevel(V(1))
+    elseif C.FarmChristmas then farmChristmas(function() return C.FarmChristmas and not manual end)
     elseif on(2) then local m = findMob() if m then fight(m, V(2)) end
     else if not busy() then hold(false) end end
 end
@@ -1810,7 +1885,7 @@ task.spawn(function()
 end)
 task.spawn(function()
     while K7.alive do
-        if on(1) or on(2) or on(3) or on(113) or on(301) or C.FarmLv650 or C.FarmLv1450 or C.FastAttackV4 or C.FastAttackV3 then
+        if on(1) or on(2) or on(3) or on(113) or on(301) or C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas or C.FastAttackV4 or C.FastAttackV3 then
             pcall(attack, 115)
         end
         task.wait(0.01)
@@ -1852,8 +1927,8 @@ bind(RunService.Heartbeat, function()
         fps, frames, last = frames / (now - last), 0, now
         local ping = 0
         pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-        hud.Text = ("Qtop8b2 | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d\n%s"):format(
-            fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, showLog and status or "")
+        hud.Text = ("Qtop8b2 | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d\n%s"):format(
+            fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, showLog and status or "")
     end
 end)
 
@@ -1927,6 +2002,8 @@ local EXT_ITEMS = {
     "Auto Lucky Money Log","Auto Reset Counters+","Auto Copy Sea Info","Auto Copy Coord","Auto Export JSON",
     "Auto Import JSON","Auto Verify Remotes","Auto Warmup Attack","Auto Check Update","Auto Lock Height",
     "Set Height +2","Set Height -2","Reset Height Default","Full Reset Hub",
+    -- 401
+    "Auto Farm Giáng sinh (Noel Event)",
 }
 for tIdx = 7, 14 do addTabButton(tIdx, EXT_TABS[tIdx]) end
 
@@ -1977,7 +2054,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 287 then K7.Add(n, "button", function() if setfpscap then setfpscap(144) log("FPS Cap 144") end end)
     elseif n == 288 then K7.Add(n, "button", function() if setfpscap then setfpscap(240) log("FPS Cap 240") end end)
     elseif n == 290 then K7.Add(n, "button", function() log(tr("tet_wish")) end)
-    elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 save() log(tr("reset_cnt")) end)
+    elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 save() log(tr("reset_cnt")) end)
     elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
     elseif n == 295 or n == 383 then K7.Add(n, "button", toggleMenuMode)
     elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() applyMenuTheme() log(tr("lang_switched")) end)
@@ -1986,7 +2063,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 310 then K7.Add(n, "button", hop)
     elseif n == 312 then
         K7.Add(n, "button", function()
-            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.Speed, C.Height, C.MenuMode)
+            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.Speed, C.Height, C.MenuMode)
             if setclipboard then pcall(setclipboard, report) end
             log(report)
         end)
@@ -2009,6 +2086,7 @@ for i, label in ipairs(EXT_ITEMS) do
         K7.Add(n, "toggle", function(state)
             if n == 112 then C.FastAttackV2 = state save() end
             if n == 301 then C.FastAttackV4 = state C.FastAttackV3 = state save() end
+            if n == 401 then C.FarmChristmas = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             log((state and tr("toggle_on") or tr("toggle_off")) .. label)
         end)
     end
