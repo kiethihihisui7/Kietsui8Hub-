@@ -97,6 +97,7 @@ local L10N = {
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
         xmas_gift = "Đang nhặt quà Giáng sinh: ",
+        xmas_mob = "Đánh quái Giáng sinh (kẹo): ",
     },
     EN = {
         ready = "Ready",
@@ -144,6 +145,7 @@ local L10N = {
         lv_farm = "Farming to Lv %d (now %d)",
         xmas_farm = "Farming Christmas event 🎄",
         xmas_gift = "Collecting Christmas gift: ",
+        xmas_mob = "Fighting Christmas mob (candy): ",
     },
 }
 local function tr(key, ...)
@@ -551,7 +553,7 @@ local function bringBeforeFight(mob, anchor, valid)
 end
 
 local lastProgress = os.clock()
-local function fight(mob, valid)
+local function fight(mob, valid, onKilled)
     local hum, root = mobParts(mob)
     if not hum then return end
     local anchor = root.Position
@@ -609,6 +611,10 @@ local function fight(mob, valid)
         end
         log(("%s HP %d"):format(clean(mob.Name), hum.Health))
         task.wait(0.02)
+    end
+    if not mob.Parent or hum.Health <= 0 then
+        lastProgress = os.clock()
+        if onKilled then pcall(onKilled, mob) end
     end
 end
 
@@ -848,6 +854,17 @@ local function isXmasName(n)
     end
     return false
 end
+local function mobLevel(m)
+    local lv = tonumber(tostring(m.Name):match("%[Lv%.%s*(%d+)%]"))
+        or tonumber(m:GetAttribute("Level"))
+    if lv then return lv end
+    local hum = m:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local attrLv = tonumber(hum:GetAttribute("Level"))
+        if attrLv then return attrLv end
+    end
+    return nil
+end
 local function xmasGifts()
     local out = {}
     for _, o in ipairs(workspace:GetDescendants()) do
@@ -863,12 +880,21 @@ end
 local function findXmasMob()
     local _, hrp = char()
     if not hrp then return end
-    local best, dist = nil, math.huge
+    local playerLv = math.max(1, tonumber(dataValue("Level")) or 1)
+    local best, bestScore = nil, math.huge
     for _, m in ipairs(enemies()) do
         local _, root = mobParts(m)
         if root and isXmasName(m.Name) and (black[m] or 0) < os.clock() then
-            local d = (root.Position - hrp.Position).Magnitude
-            if d < dist then best, dist = m, d end
+            local dist = (root.Position - hrp.Position).Magnitude
+            local lv = mobLevel(m)
+            local diff = lv and math.abs(lv - playerLv) or 60
+            -- Ưu tiên quái sự kiện/Elf có level gần level hiện tại nhất, vẫn xét khoảng cách
+            if diff <= 120 or m.Name:lower():find("elf", 1, true) then
+                local score = diff * 25 + dist
+                if score < bestScore then
+                    best, bestScore = m, score
+                end
+            end
         end
     end
     return best
@@ -885,7 +911,11 @@ local function farmChristmas(valid)
     end
     local mob = findXmasMob()
     if mob then
-        fight(mob, valid)
+        log(tr("xmas_mob") .. clean(mob.Name))
+        fight(mob, valid, function()
+            C.ChristmasCount += 1
+            save()
+        end)
         return true
     end
     local wo = workspace:FindFirstChild("_WorldOrigin")
