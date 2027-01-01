@@ -1,4 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + BRING 4 / HIT 3 (FIX MENU)
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + 4-MOB COMBAT (UNDER GROUP)
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -22,9 +22,7 @@ env.K7 = K7
 -------------------- CONFIG --------------------
 local FILE, SAVE = "Qtop8b2TetHub.lua", "Qtop8b2TetHub.json"
 local QUEST_MOB_COUNT = 8
-local BRING_GROUP_LIMIT = 4
-local COMBAT_HIT_LIMIT = 3
-local COMBAT_GROUP_LIMIT = COMBAT_HIT_LIMIT
+local COMBAT_GROUP_LIMIT = 4
 local SEA1_TARGET_LV = 700
 local SEA2_TARGET_LV = 1500
 
@@ -36,7 +34,7 @@ local C = {
     ChestHop = false, ChestCount = 0, ChristmasCount = 0, CandyCount = 0, Lag = 0,
     FastAttackV2 = true, FastAttackV3 = true, FastAttackV4 = true, FastAttackV1M = true,
     AntiMobApproach = true,
-    SpeedAttackWarn = true, GroupLimit = COMBAT_HIT_LIMIT, MultiHitCount = COMBAT_HIT_LIMIT,
+    SpeedAttackWarn = true, GroupLimit = COMBAT_GROUP_LIMIT, MultiHitCount = COMBAT_GROUP_LIMIT,
     AutoSea1To2 = true, AutoSea2To3 = true,
     FarmLv700 = false, FarmLv1500 = false, FarmChristmas = false,
     AutoRedeemCodes = false, AutoRaceUp = false, AutoHiddenQuest = false,
@@ -71,11 +69,11 @@ if not hasSavedCfg then
 end
 if C.AutoSea1To2 == nil then C.AutoSea1To2 = true end
 if C.AutoSea2To3 == nil then C.AutoSea2To3 = true end
-C.GroupLimit = COMBAT_HIT_LIMIT
-C.MultiHitCount = COMBAT_HIT_LIMIT
+C.GroupLimit = COMBAT_GROUP_LIMIT
+C.MultiHitCount = COMBAT_GROUP_LIMIT
 local function save()
-    C.GroupLimit = COMBAT_HIT_LIMIT
-    C.MultiHitCount = COMBAT_HIT_LIMIT
+    C.GroupLimit = COMBAT_GROUP_LIMIT
+    C.MultiHitCount = COMBAT_GROUP_LIMIT
     pcall(function() writefile(SAVE, Http:JSONEncode(C)) end)
 end
 local function on(id) return C.on[tostring(id)] == true end
@@ -88,7 +86,7 @@ end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng · S1→700→S2→1500 · Gom 4 / Đánh 3 + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tết sẵn sàng · S1→700→S2→1500 · 8 quái + 4 quái + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng · Minecraft) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
@@ -127,7 +125,7 @@ local L10N = {
         ui_locked = "Đã khóa kéo giao diện",
         ui_unlocked = "Đã mở khóa kéo giao diện",
         height_set = "Đã đặt độ cao farm: ",
-        bring_done = "Đã gom 4 quái & đánh 3 quái (V1M) ⚠️ ",
+        bring_done = "Đã gom & đánh dưới 4 quái (V1M) ⚠️ ",
         lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
         travel_sea = "Đủ Lv %d → Đang chuyển qua %s...",
@@ -140,7 +138,7 @@ local L10N = {
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready · S1→700→S2→1500 · Group 4 / Hit 3 + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tet ready · S1→700→S2→1500 · 8-Mob + 4-Mob + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tet ready (400+ features · Minecraft) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
@@ -179,7 +177,7 @@ local L10N = {
         ui_locked = "UI drag locked",
         ui_unlocked = "UI drag unlocked",
         height_set = "Farm height set: ",
-        bring_done = "Grouped 4 mobs & hit 3 mobs (V1M) ⚠️ ",
+        bring_done = "Grouped & hit 4 mobs under (V1M) ⚠️ ",
         lv_done = "Reached Lv %d (ready for %s)",
         lv_farm = "Farming to Lv %d (now %d)",
         travel_sea = "Reached Lv %d → Traveling to %s...",
@@ -478,7 +476,7 @@ local function goTo(pos, name)
     manual = false
 end
 
--------------------- FAST ATTACK V1000000 (GOM 4 QUÁI · ĐÁNH 3 QUÁI) + ANTI-APPROACH --------------------
+-------------------- FAST ATTACK V1000000 (ĐÁNH DƯỚI 4 QUÁI) + ANTI-APPROACH --------------------
 local function equip(kind)
     local c, _, hum = char()
     if not c then return end
@@ -568,7 +566,7 @@ local function attack(range)
     if #candidates == 0 then return end
     table.sort(candidates, function(a, b) return a.prio < b.prio end)
 
-    local burstCap = COMBAT_HIT_LIMIT
+    local burstCap = COMBAT_GROUP_LIMIT
     local hits, head = {}, nil
     for i = 1, math.min(#candidates, burstCap) do
         local entry = candidates[i]
@@ -637,7 +635,7 @@ local function skill(key)
     end)
 end
 
--------------------- TARGET & GOM 4 QUÁI --------------------
+-------------------- TARGET & GOM DƯỚI 4 QUÁI --------------------
 local black = setmetatable({}, {__mode = "k"})
 local function matchNames(raw, names)
     if not names then return true end
@@ -704,7 +702,7 @@ local function bringUnderGroup(target, anchor)
     table.clear(activeGroupSet)
     table.clear(underGroupSet)
     local count = 0
-    for i = 1, math.min(#pool, BRING_GROUP_LIMIT) do
+    for i = 1, math.min(#pool, COMBAT_GROUP_LIMIT) do
         local item = pool[i]
         activeGroupSet[item.m] = true
         underGroupSet[item.m] = true
@@ -723,7 +721,7 @@ local function bringBeforeFight(mob, anchor, valid)
     local deadline = os.clock() + 0.45
     while K7.alive and valid() and mob.Parent and os.clock() < deadline do
         local got = bringUnderGroup(mob, anchor)
-        if got >= BRING_GROUP_LIMIT then break end
+        if got >= COMBAT_GROUP_LIMIT then break end
         task.wait(0.05)
     end
 end
@@ -790,7 +788,7 @@ local function fight(mob, valid, onKilled)
             log(tr("stuck_mob"))
             break
         end
-        log(("⚠️ Gom4·Đánh3Q · %s HP %d"):format(clean(mob.Name), hum.Health))
+        log(("⚠️ Dưới 4Q · %s HP %d"):format(clean(mob.Name), hum.Health))
         task.wait(0.012)
     end
     table.clear(activeGroupSet)
@@ -1126,6 +1124,7 @@ local function farmLevel(valid)
     local sea = currentSea()
     local rawLv = math.max(1, dataValue("Level"))
 
+    -- Tự động chuyển Sea khi đạt mốc 700 (Sea 1 -> 2) hoặc 1500 (Sea 2 -> 3)
     if sea == 1 and rawLv >= SEA1_TARGET_LV and C.AutoSea1To2 ~= false then
         tryTravelSea(2, SEA1_TARGET_LV)
         return
@@ -1599,7 +1598,7 @@ local function new(class, props, parent)
     return o
 end
 local function round(o, r)
-    if o then new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
+    new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o)
 end
 
 local function getGuiParent()
@@ -1746,10 +1745,8 @@ local rowStrokes = {}
 local function filter()
     local text = search.Text:lower()
     for id, r in pairs(rows) do
-        if r and r.btn then
-            if text == "" then r.btn.Visible = r.tab == current
-            else r.btn.Visible = (tostring(id) .. " " .. tostring(r.name)):lower():find(text, 1, true) ~= nil end
-        end
+        if text == "" then r.btn.Visible = r.tab == current
+        else r.btn.Visible = (tostring(id) .. " " .. r.name):lower():find(text, 1, true) ~= nil end
     end
     local t = curTheme()
     for i, b in pairs(tabButtons) do
@@ -1768,7 +1765,7 @@ end
 
 local function draw(id)
     local r = rows[id]
-    if not r or not r.switch or not r.mark then return end
+    if not r then return end
     local t = curTheme()
     r.btn.Text = ("%s. %s"):format(tostring(id), mcText(r.name))
     r.btn.TextColor3 = r.kind and WHITE or Color3.fromRGB(165, 155, 150)
@@ -1881,7 +1878,7 @@ for i, o in ipairs({
     {"FarmLv700", "🎯 Farm Level 700 (Sea 1 → 2)"},
     {"FarmLv1500", "🎯 Farm Level 1500 (Sea 2 → 3)"},
     {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
-    {"SpeedAttackWarn", "⚠️ V1M + Gom 4 / Đánh 3 + Chặn áp sát"},
+    {"SpeedAttackWarn", "⚠️ V1M + Đánh dưới 4 quái + Chặn áp sát"},
 }) do
     local key = o[1]
     local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
@@ -1913,10 +1910,9 @@ end
 bind(search.FocusLost, function()
     if pending then
         local r, text = rows[pending], search.Text
-        pending = nil
-        if r then r.waiting = false end
+        pending, r.waiting = nil, false
         search.Text, search.PlaceholderText = "", tr("search_ph")
-        if text ~= "" and r and r.fn then task.spawn(pcall, r.fn, text) end
+        if text ~= "" and r.fn then task.spawn(pcall, r.fn, text) end
     end
     filter()
 end)
@@ -2034,7 +2030,7 @@ local function setTheme(mode)
     if not THEMES[mode] then return end
     C.MenuMode = mode
     save()
-    pcall(applyMenuTheme)
+    applyMenuTheme()
     log(tr("theme_switched") .. THEMES[mode].label)
 end
 
@@ -2058,7 +2054,7 @@ bind(switchBtn.Activated, toggleMenuMode)
 bind(langBtn.Activated, function()
     C.Lang = (C.Lang == "VI") and "EN" or "VI"
     save()
-    pcall(applyMenuTheme)
+    applyMenuTheme()
     log(tr("lang_switched"))
 end)
 
@@ -2073,7 +2069,7 @@ local float = button({Size = UDim2.fromOffset(96, 44),
     Position = UDim2.new(0, 12, 0.25, 0), Text = LOGO_TEXT,
     TextColor3 = WHITE, BackgroundColor3 = THEMES.GLASS.bg, BackgroundTransparency = 0.2,
     TextSize = 14, ClipsDescendants = true, Visible = true}, gui)
-round(float, 14)
+float.UICorner.CornerRadius = UDim.new(0, 14)
 local floatStroke = new("UIStroke", {Thickness = 3, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, float)
 local floatGrad = new("UIGradient", {Color = THEMES.GLASS.seq}, floatStroke)
 local floatSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UDim2.new(-0.9, 0, -0.4, 0),
@@ -2395,7 +2391,7 @@ bind(RunService.Heartbeat, function()
         fps, frames, last = frames / (now - last), 0, now
         local ping = 0
         pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-        local v1mTag = (C.FastAttackV1M ~= false) and " V1M·Gom4Đánh3Q" or ""
+        local v1mTag = (C.FastAttackV1M ~= false) and " V1M·Dưới4Q" or ""
         local warnTag = (C.SpeedAttackWarn ~= false) and " ⚠️" or ""
         hud.Text = ("Qtop8b2%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
             v1mTag, warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
@@ -2526,7 +2522,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 C.CandyCount = 0 save() log(tr("reset_cnt")) end)
     elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
     elseif n == 295 or n == 383 then K7.Add(n, "button", toggleMenuMode)
-    elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() pcall(applyMenuTheme) log(tr("lang_switched")) end)
+    elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() applyMenuTheme() log(tr("lang_switched")) end)
     elseif n == 299 then K7.Add(n, "button", function() uiLocked = not uiLocked header.Active = not uiLocked log(uiLocked and tr("ui_locked") or tr("ui_unlocked")) end)
     elseif n == 300 or n == 400 then K7.Add(n, "button", function() save() if isfile and isfile(FILE) then loadstring(readfile(FILE))() end end)
     elseif n == 310 then K7.Add(n, "button", hop)
@@ -2561,49 +2557,42 @@ for i, label in ipairs(EXT_ITEMS) do
     end
 end
 
-pcall(applyMenuTheme)
-main.Visible, float.Visible = true, true
+applyMenuTheme()
 log(tr("boot"))
 
 bind(LP.OnTeleport, function() save() queueSelf() end)
 
-task.delay(2.5, function()
-    if K7.alive then
-        main.Visible = true
-        float.Visible = true
-    end
-end)
-
 local function intro()
+    main.Visible, float.Visible = false, false
     local t = curTheme()
-    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 50}, gui)
+    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10}, gui)
     local function text(str, y, size, color)
-        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = mcText(str), TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 52}, bg)
+        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = mcText(str), TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 12}, bg)
     end
     local title = text("🧧 QTOP8B2 HUB TẾT 🏮", 0.27, 36, t.accent)
     text("🌸 Chúc Mừng Năm Mới · Minecraft 2027 🌸", 0.43, 20, t.text)
     local pop = new("UIScale", {Scale = 0.2}, title)
-    TweenService:Create(pop, TweenInfo.new(0.6, Enum.EasingStyle.Back), {Scale = 1}):Play()
-    local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 52}, bg)
+    TweenService:Create(pop, TweenInfo.new(0.8, Enum.EasingStyle.Back), {Scale = 1}):Play()
+    local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 12}, bg)
     round(bar, 7)
-    local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 53}, bar)
+    local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 13}, bar)
     round(fill, 7)
     new("UIGradient", {Color = t.seq}, fill)
     local percent = text("Đang tải Qtop8b2 Tết... 0%", 0.68, 16, t.accent)
-    local skip = button({Size = UDim2.fromOffset(92, 28), Position = UDim2.new(0.5, -46, 0.78, 0), Text = "Bỏ qua ⏭", BackgroundColor3 = t.header, TextColor3 = t.accent, ZIndex = 54}, bg)
+    local skip = button({Size = UDim2.fromOffset(92, 28), Position = UDim2.new(0.5, -46, 0.78, 0), Text = "Bỏ qua ⏭", BackgroundColor3 = t.header, TextColor3 = t.accent, ZIndex = 14}, bg)
     local skipped = false
     skip.Activated:Connect(function() skipped = true end)
     for i = 1, 100 do
         if not K7.alive or skipped then break end
         percent.Text = "Đang tải Qtop8b2 Tết... " .. i .. "%"
         fill.Size = UDim2.fromScale(i / 100, 1)
-        task.wait(0.008)
+        task.wait(0.012)
     end
     pcall(function() bg:Destroy() end)
     main.Visible, float.Visible = true, true
     log(tr("boot_done"))
 end
 task.spawn(function()
-    pcall(intro)
-    main.Visible, float.Visible = true, true
+    local ok, err = pcall(intro)
+    if not ok then warn("[Qtop8b2 intro]", err) main.Visible, float.Visible = true, true end
 end)
