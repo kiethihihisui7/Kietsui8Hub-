@@ -26,8 +26,9 @@ local C = {
     Height = 8, BringRadius = 240, WalkSpeed = 0, JumpPower = 0,
     Whitelist = "", Pos = false, SavedPoints = {},
     ChestSilver = true, ChestGold = true, ChestDiamond = true,
-    ChestHop = false, ChestCount = 0, ChristmasCount = 0, Lag = 0,
+    ChestHop = false, ChestCount = 0, ChristmasCount = 0, CandyCount = 0, Lag = 0,
     FastAttackV2 = true, FastAttackV3 = true, FastAttackV4 = true,
+    SpeedAttackWarn = true, GroupLimit = 4, MultiHitCount = 2,
     FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
     Lang = "VI", MenuMode = "TET",
 }
@@ -43,7 +44,10 @@ if not hasSavedCfg then
     C.on["1"] = true
     C.on["6"] = true
     C.FarmChristmas = false
+    C.SpeedAttackWarn = true
 end
+C.GroupLimit = 4
+C.MultiHitCount = 2
 local function save()
     pcall(function() writefile(SAVE, Http:JSONEncode(C)) end)
 end
@@ -53,7 +57,7 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng · Auto Farm Level (V4 0.01s + Gom 4) 🧧",
+        boot = "Qtop8b2 Tết sẵn sàng · Gom 4 + Đánh 2 quái ⚠️ 🧧",
         boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
@@ -92,7 +96,7 @@ local L10N = {
         ui_locked = "Đã khóa kéo giao diện",
         ui_unlocked = "Đã mở khóa kéo giao diện",
         height_set = "Đã đặt độ cao farm: ",
-        bring_done = "Đã gom quái 4, bắt đầu đánh ",
+        bring_done = "Đã gom 4 quái, đánh 2 quái ⚠️ ",
         lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
@@ -101,7 +105,7 @@ local L10N = {
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready · Auto Farm Level (V4 0.01s + Bring 4) 🧧",
+        boot = "Qtop8b2 Tet ready · Bring 4 + 2-Mob Burst ⚠️ 🧧",
         boot_done = "Qtop8b2 Tet ready (400+ features) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
@@ -140,7 +144,7 @@ local L10N = {
         ui_locked = "UI drag locked",
         ui_unlocked = "UI drag unlocked",
         height_set = "Farm height set: ",
-        bring_done = "Grouped 4 mobs, attacking ",
+        bring_done = "Grouped 4 mobs, 2-mob burst ⚠️ ",
         lv_done = "Reached Lv %d (ready for %s)",
         lv_farm = "Farming to Lv %d (now %d)",
         xmas_farm = "Farming Christmas event 🎄",
@@ -356,7 +360,7 @@ local function goTo(pos, name)
     manual = false
 end
 
--------------------- FAST ATTACK V4 (0.01s) --------------------
+-------------------- FAST ATTACK V4 (0.01s) + 2-MOB BURST ⚠️ --------------------
 local function equip(kind)
     local c, _, hum = char()
     if not c then return end
@@ -411,11 +415,12 @@ end
 
 local lastAttack = 0
 local function attack(range)
-    local v4 = C.FastAttackV4 or on(301)
-    local v3 = on(301) or C.FastAttackV3
-    local v2 = on(112) or C.FastAttackV2
+    local speedWarn = C.SpeedAttackWarn ~= false
+    local v4 = C.FastAttackV4 or on(301) or speedWarn
+    local v3 = on(301) or C.FastAttackV3 or speedWarn
+    local v2 = on(112) or C.FastAttackV2 or speedWarn
     local v1 = on(5)
-    local interval = v4 and 0.01 or (v3 and 0.055 or (v2 and 0.10 or (v1 and 0.15 or 0.32)))
+    local interval = speedWarn and 0.008 or (v4 and 0.01 or (v3 and 0.055 or (v2 and 0.10 or (v1 and 0.15 or 0.32))))
     if os.clock() - lastAttack < interval then return end
     lastAttack = os.clock()
 
@@ -425,16 +430,27 @@ local function attack(range)
     if not tool then tool = equip(C.Weapon) end
     if not tool then return end
 
-    local hits, head = {}, nil
-    local maxDist = range or (v4 and 115 or (v3 and 95 or (v2 and 75 or 55)))
+    local candidates = {}
+    local maxDist = range or (speedWarn and 130 or (v4 and 115 or (v3 and 95 or (v2 and 75 or 55))))
     for _, m in ipairs(enemies()) do
         local hum, root = mobParts(m)
-        if hum and (root.Position - hrp.Position).Magnitude <= maxDist then
-            local part = m:FindFirstChild("Head") or root
-            head = head or part
-            table.insert(hits, {m, part})
-            if #hits >= (v4 and 18 or (v3 and 14 or 8)) then break end
+        if hum then
+            local d = (root.Position - hrp.Position).Magnitude
+            if d <= maxDist then
+                table.insert(candidates, {m = m, root = root, dist = d})
+            end
         end
+    end
+    if #candidates == 0 then return end
+    table.sort(candidates, function(a, b) return a.dist < b.dist end)
+
+    local burstCap = math.max(2, tonumber(C.MultiHitCount) or 2)
+    local hits, head = {}, nil
+    for i = 1, math.min(#candidates, burstCap) do
+        local entry = candidates[i]
+        local part = entry.m:FindFirstChild("Head") or entry.root
+        head = head or part
+        table.insert(hits, {entry.m, part})
     end
     if not head then return end
 
@@ -446,12 +462,9 @@ local function attack(range)
             local regHit = net and net:FindFirstChild("RE/RegisterHit")
             if regAtk then regAtk:FireServer(interval) end
             if regHit then
-                if v4 or v3 then
-                    regHit:FireServer(head, hits, {}, true)
-                elseif v2 then
-                    regHit:FireServer(head, hits, {})
-                else
-                    regHit:FireServer(head, hits)
+                regHit:FireServer(head, hits, {}, true)
+                if speedWarn and hits[2] then
+                    regHit:FireServer(hits[2][2], {hits[2], hits[1]}, {}, true)
                 end
             end
         end
@@ -470,7 +483,7 @@ local function skill(key)
     end)
 end
 
--------------------- TARGET & GOM QUÁI 4 --------------------
+-------------------- TARGET & GOM 4 QUÁI --------------------
 local black = setmetatable({}, {__mode = "k"})
 local function matchNames(raw, names)
     if not names then return true end
@@ -517,38 +530,44 @@ end
 
 local lastBring = 0
 local function bring(target, anchor, customCap)
-    if os.clock() - lastBring < 0.08 then return 0 end
+    if os.clock() - lastBring < 0.04 then return 0 end
     lastBring = os.clock()
     local count = 0
-    local cap = customCap or ((on(301) or on(115) or on(112)) and 14 or 4)
+    local cap = customCap or 4
     local offsets = {
         Vector3.new(0, 0, 0),
-        Vector3.new(3.5, 0, 0),
-        Vector3.new(-3.5, 0, 0),
-        Vector3.new(0, 0, 3.5),
+        Vector3.new(2.2, 0, 0),
+        Vector3.new(-2.2, 0, 0),
+        Vector3.new(0, 0, 2.2),
     }
+    local pool = {}
     for _, m in ipairs(enemies()) do
         local hum, root = mobParts(m)
         if hum and clean(m.Name) == clean(target.Name)
             and (root.Position - anchor).Magnitude <= C.BringRadius then
-            local off = offsets[(count % #offsets) + 1] or Vector3.zero
-            root.CFrame = CFrame.new(anchor + off)
-            root.CanCollide = false
-            hum.WalkSpeed, hum.JumpPower = 0, 0
-            count += 1
-            if count >= cap then break end
+            table.insert(pool, {m = m, hum = hum, root = root, d = (root.Position - anchor).Magnitude})
         end
+    end
+    table.sort(pool, function(a, b) return a.d < b.d end)
+    for i = 1, math.min(#pool, cap) do
+        local item = pool[i]
+        local off = offsets[(count % #offsets) + 1] or Vector3.zero
+        item.root.AssemblyLinearVelocity = Vector3.zero
+        item.root.AssemblyAngularVelocity = Vector3.zero
+        item.root.CFrame = CFrame.new(anchor + off)
+        item.root.CanCollide = false
+        item.hum.WalkSpeed, item.hum.JumpPower = 0, 0
+        count += 1
     end
     return count
 end
 
 local function bringBeforeFight(mob, anchor, valid)
-    if not (on(4) or on(115)) then return end
-    local deadline = os.clock() + 0.55
+    local deadline = os.clock() + 0.45
     while K7.alive and valid() and mob.Parent and os.clock() < deadline do
         local got = bring(mob, anchor, 4)
         if got >= 4 then break end
-        task.wait(0.08)
+        task.wait(0.05)
     end
 end
 
@@ -560,10 +579,8 @@ local function fight(mob, valid, onKilled)
     log(tr("go_mob") .. clean(mob.Name))
     if not travel(anchor + Vector3.new(0, C.Height + 5, 0), valid) then return end
 
-    if on(4) or on(115) then
-        bringBeforeFight(mob, anchor, valid)
-        log(tr("bring_done") .. clean(mob.Name))
-    end
+    bringBeforeFight(mob, anchor, valid)
+    log(tr("bring_done") .. clean(mob.Name))
 
     local lastHp, lastHit = hum.Health, os.clock()
     while K7.alive and valid() and mob.Parent and hum.Health > 0 do
@@ -582,18 +599,17 @@ local function fight(mob, valid, onKilled)
         if mastery then kind = C.Mastery end
         equip(kind)
         if on(118) or on(113) or on(308) or not c:FindFirstChild("HasBuso") then buso() end
-        if on(4) or on(115) then bring(mob, anchor, on(115) and 14 or 4) end
+        bring(mob, anchor, 4)
 
         local curRoot = mob:FindFirstChild("HumanoidRootPart")
         if curRoot then anchor = curRoot.Position end
-        local at = (on(4) or on(115)) and anchor or (curRoot and curRoot.Position or anchor)
         local h = math.clamp(tonumber(C.Height) or 8, 2, 50)
         if on(303) then h = math.max(6, h) end
         hrp.AssemblyLinearVelocity = Vector3.zero
         hrp.AssemblyAngularVelocity = Vector3.zero
-        hrp.CFrame = CFrame.new(at + Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(-90), 0, 0)
+        hrp.CFrame = CFrame.new(anchor + Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(-90), 0, 0)
 
-        attack(115)
+        attack(130)
         if on(151) then
             for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
                 skill(k)
@@ -609,8 +625,8 @@ local function fight(mob, valid, onKilled)
             log(tr("stuck_mob"))
             return
         end
-        log(("%s HP %d"):format(clean(mob.Name), hum.Health))
-        task.wait(0.02)
+        log(("⚠️ %s HP %d"):format(clean(mob.Name), hum.Health))
+        task.wait(0.015)
     end
     if not mob.Parent or hum.Health <= 0 then
         lastProgress = os.clock()
@@ -630,28 +646,149 @@ local function hunt(names, valid)
     return false
 end
 
--------------------- QUEST (FIX FARM LEVEL SEA 1 - 2 - 3) --------------------
+-------------------- QUEST (FIX FARM LEVEL SEA 1 - 2 - 3 + CLAMP THEO SEA) --------------------
+local SEA_MOBS = {
+    [1] = {
+        {req = 1, mob = "Bandit", island = "Pirate Starter"},
+        {req = 10, mob = "Monkey", island = "Jungle"},
+        {req = 15, mob = "Gorilla", island = "Jungle"},
+        {req = 30, mob = "Pirate", island = "Pirate Village"},
+        {req = 40, mob = "Brute", island = "Pirate Village"},
+        {req = 60, mob = "Desert Bandit", island = "Desert"},
+        {req = 75, mob = "Desert Officer", island = "Desert"},
+        {req = 90, mob = "Snow Bandit", island = "Frozen Village"},
+        {req = 100, mob = "Snowman", island = "Frozen Village"},
+        {req = 120, mob = "Chief Petty Officer", island = "Marine Fortress"},
+        {req = 150, mob = "Sky Bandit", island = "Lower Skylands"},
+        {req = 175, mob = "Dark Master", island = "Lower Skylands"},
+        {req = 190, mob = "Prisoner", island = "Prison"},
+        {req = 210, mob = "Dangerous Prisoner", island = "Prison"},
+        {req = 250, mob = "Toga Warrior", island = "Colosseum"},
+        {req = 275, mob = "Gladiator", island = "Colosseum"},
+        {req = 300, mob = "Military Soldier", island = "Magma Village"},
+        {req = 325, mob = "Military Spy", island = "Magma Village"},
+        {req = 375, mob = "Fishman Warrior", island = "Underwater City"},
+        {req = 400, mob = "Fishman Commando", island = "Underwater City"},
+        {req = 450, mob = "God's Guard", island = "Upper Skylands"},
+        {req = 475, mob = "Shanda", island = "Upper Skylands"},
+        {req = 525, mob = "Royal Squad", island = "Upper Skylands"},
+        {req = 550, mob = "Royal Soldier", island = "Upper Skylands"},
+        {req = 625, mob = "Galley Pirate", island = "Fountain City"},
+        {req = 650, mob = "Galley Captain", island = "Fountain City"},
+    },
+    [2] = {
+        {req = 700, mob = "Raider", island = "Kingdom of Rose"},
+        {req = 725, mob = "Mercenary", island = "Kingdom of Rose"},
+        {req = 775, mob = "Swan Pirate", island = "Kingdom of Rose"},
+        {req = 800, mob = "Factory Staff", island = "Kingdom of Rose"},
+        {req = 875, mob = "Marine Lieutenant", island = "Green Zone"},
+        {req = 900, mob = "Marine Captain", island = "Green Zone"},
+        {req = 950, mob = "Zombie", island = "Graveyard"},
+        {req = 975, mob = "Vampire", island = "Graveyard"},
+        {req = 1000, mob = "Snow Trooper", island = "Snow Mountain"},
+        {req = 1050, mob = "Winter Warrior", island = "Snow Mountain"},
+        {req = 1100, mob = "Lab Subordinate", island = "Hot and Cold"},
+        {req = 1125, mob = "Horned Warrior", island = "Hot and Cold"},
+        {req = 1175, mob = "Magma Ninja", island = "Hot and Cold"},
+        {req = 1200, mob = "Lava Pirate", island = "Hot and Cold"},
+        {req = 1250, mob = "Ship Deckhand", island = "Cursed Ship"},
+        {req = 1275, mob = "Ship Engineer", island = "Cursed Ship"},
+        {req = 1300, mob = "Ship Steward", island = "Cursed Ship"},
+        {req = 1325, mob = "Ship Officer", island = "Cursed Ship"},
+        {req = 1350, mob = "Arctic Warrior", island = "Ice Castle"},
+        {req = 1375, mob = "Snow Lurker", island = "Ice Castle"},
+        {req = 1425, mob = "Sea Soldier", island = "Forgotten Island"},
+        {req = 1450, mob = "Water Fighter", island = "Forgotten Island"},
+    },
+    [3] = {
+        {req = 1500, mob = "Pirate Millionaire", island = "Port Town"},
+        {req = 1525, mob = "Pistol Billionaire", island = "Port Town"},
+        {req = 1575, mob = "Dragon Crew Warrior", island = "Hydra Island"},
+        {req = 1600, mob = "Dragon Crew Archer", island = "Hydra Island"},
+        {req = 1625, mob = "Hydra Enforcer", island = "Hydra Island"},
+        {req = 1650, mob = "Venomous Assailant", island = "Hydra Island"},
+        {req = 1700, mob = "Marine Commodore", island = "Great Tree"},
+        {req = 1725, mob = "Marine Rear Admiral", island = "Great Tree"},
+        {req = 1775, mob = "Fishman Raider", island = "Floating Turtle"},
+        {req = 1800, mob = "Fishman Captain", island = "Floating Turtle"},
+        {req = 1825, mob = "Forest Pirate", island = "Floating Turtle"},
+        {req = 1850, mob = "Mythological Pirate", island = "Floating Turtle"},
+        {req = 1900, mob = "Jungle Pirate", island = "Floating Turtle"},
+        {req = 1925, mob = "Musketeer Pirate", island = "Floating Turtle"},
+        {req = 1975, mob = "Reborn Skeleton", island = "Haunted Castle"},
+        {req = 2000, mob = "Living Zombie", island = "Haunted Castle"},
+        {req = 2025, mob = "Demonic Soul", island = "Haunted Castle"},
+        {req = 2050, mob = "Posessed Mummy", island = "Haunted Castle"},
+        {req = 2075, mob = "Peanut Scout", island = "Sea of Treats"},
+        {req = 2100, mob = "Peanut President", island = "Sea of Treats"},
+        {req = 2125, mob = "Ice Cream Chef", island = "Sea of Treats"},
+        {req = 2150, mob = "Ice Cream Commander", island = "Sea of Treats"},
+        {req = 2200, mob = "Cookie Crafter", island = "Sea of Treats"},
+        {req = 2225, mob = "Cake Guard", island = "Sea of Treats"},
+        {req = 2250, mob = "Baking Staff", island = "Sea of Treats"},
+        {req = 2275, mob = "Head Baker", island = "Sea of Treats"},
+        {req = 2300, mob = "Cocoa Warrior", island = "Sea of Treats"},
+        {req = 2325, mob = "Chocolate Bar Battler", island = "Sea of Treats"},
+        {req = 2350, mob = "Sweet Thief", island = "Sea of Treats"},
+        {req = 2375, mob = "Candy Rebel", island = "Sea of Treats"},
+        {req = 2400, mob = "Candy Pirate", island = "Sea of Treats"},
+        {req = 2425, mob = "Snow Demon", island = "Sea of Treats"},
+        {req = 2450, mob = "Isle Outlaw", island = "Tiki Outpost"},
+        {req = 2475, mob = "Island Boy", island = "Tiki Outpost"},
+        {req = 2500, mob = "Sun-kissed Warrior", island = "Tiki Outpost"},
+        {req = 2525, mob = "Isle Champion", island = "Tiki Outpost"},
+        {req = 2550, mob = "Serpent Hunter", island = "Tiki Outpost"},
+        {req = 2575, mob = "Skull Slayer", island = "Tiki Outpost"},
+        {req = 2600, mob = "Reef Bandit", island = "Submerged Island"},
+        {req = 2625, mob = "Coral Pirate", island = "Submerged Island"},
+        {req = 2650, mob = "Sea Chanter", island = "Submerged Island"},
+        {req = 2675, mob = "Ocean Prophet", island = "Submerged Island"},
+        {req = 2700, mob = "High Disciple", island = "Submerged Island"},
+        {req = 2725, mob = "Grand Devotee", island = "Submerged Island"},
+    },
+}
+
+local function clampedLevelForSea(sea, rawLv)
+    if sea == 1 then return math.clamp(rawLv, 1, 699)
+    elseif sea == 2 then return math.clamp(rawLv, 700, 1499)
+    else return math.clamp(rawLv, 1500, 2800) end
+end
+
+local function bestSeaMobEntry(sea, effLv)
+    local list = SEA_MOBS[sea] or SEA_MOBS[1]
+    local chosen = list[1]
+    for _, entry in ipairs(list) do
+        if entry.req <= effLv then chosen = entry end
+    end
+    return chosen
+end
+
 local questData
 pcall(function() questData = require(RS:WaitForChild("Quests", 5)) end)
 local SKIP = {BartiloQuest = true, CitizenQuest = true, MarineQuest = true}
 local lockedQuest
 
 local function bestQuest()
-    local level = dataValue("Level")
+    local sea = currentSea()
+    local rawLv = math.max(1, dataValue("Level"))
+    local effLv = clampedLevelForSea(sea, rawLv)
+    local minReq = (sea == 1) and 1 or ((sea == 2) and 700 or 1500)
+    local maxReq = (sea == 1) and 699 or ((sea == 2) and 1499 or 2800)
+
     local best, fallback = nil, nil
     for qName, list in pairs(questData or {}) do
         if not SKIP[qName] and type(list) == "table" then
             for i, q in ipairs(list) do
                 local taskTbl = q.Task
                 local mob, count = nil, nil
-                if type(taskTbl) == "table" then
-                    mob, count = next(taskTbl)
-                end
+                if type(taskTbl) == "table" then mob, count = next(taskTbl) end
                 local req = q.LevelReq or 0
-                if mob and req <= math.max(level, 1) then
+                if mob and req >= minReq and req <= maxReq then
                     local cand = {id = qName, num = i, req = req, mob = clean(mob), count = count or 1}
-                    if not best or req > best.req then best = cand end
-                    if not fallback or math.abs(req - level) < math.abs(fallback.req - level) then
+                    if req <= effLv then
+                        if not best or req > best.req then best = cand end
+                    end
+                    if not fallback or math.abs(req - effLv) < math.abs(fallback.req - effLv) then
                         fallback = cand
                     end
                 end
@@ -717,8 +854,13 @@ end
 
 local function farmLevel(valid)
     equip(C.Weapon)
+    local sea = currentSea()
+    local effLv = clampedLevelForSea(sea, math.max(1, dataValue("Level")))
+    local seaEntry = bestSeaMobEntry(sea, effLv)
     local q = bestQuest()
+
     if not q then
+        if seaEntry and hunt({[seaEntry.mob] = true}, valid) then return end
         local m = findMob()
         if m then fight(m, valid) return end
         local p = fallbackSeaPos()
@@ -748,7 +890,12 @@ local function farmLevel(valid)
         task.wait(0.25)
     end
 
-    if not hunt({[q.mob] = true}, valid) then
+    local targetNames = {[q.mob] = true}
+    if seaEntry and seaEntry.mob ~= q.mob then
+        targetNames[seaEntry.mob] = true
+    end
+
+    if not hunt(targetNames, valid) then
         log(tr("wait_mob", q.mob))
         local near = findMob()
         if near then
@@ -885,11 +1032,10 @@ local function findXmasMob()
     for _, m in ipairs(enemies()) do
         local _, root = mobParts(m)
         if root and isXmasName(m.Name) and (black[m] or 0) < os.clock() then
-            local dist = (root.Position - hrp.Position).Magnitude
             local lv = mobLevel(m)
-            local diff = lv and math.abs(lv - playerLv) or 60
-            -- Ưu tiên quái sự kiện/Elf có level gần level hiện tại nhất, vẫn xét khoảng cách
-            if diff <= 120 or m.Name:lower():find("elf", 1, true) then
+            if lv and math.abs(lv - playerLv) <= 30 then
+                local dist = (root.Position - hrp.Position).Magnitude
+                local diff = math.abs(lv - playerLv)
                 local score = diff * 25 + dist
                 if score < bestScore then
                     best, bestScore = m, score
@@ -914,6 +1060,7 @@ local function farmChristmas(valid)
         log(tr("xmas_mob") .. clean(mob.Name))
         fight(mob, valid, function()
             C.ChristmasCount += 1
+            C.CandyCount += 1
             save()
         end)
         return true
@@ -1445,12 +1592,12 @@ for i, o in ipairs({{"ChestSilver", "↳ 🪙 Rương Bạc"},
     bind(b.Activated, function() C[key] = not C[key] save() show() end)
 end
 
--- Nút bật/tắt nhanh Farm Level 650, 1450 & Sự kiện Giáng sinh trên Tab 1
 local milestoneRefreshers = {}
 for i, o in ipairs({
     {"FarmLv650", "🎯 Farm Level 650 (Sea 1 → 2)"},
     {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
     {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
+    {"SpeedAttackWarn", "⚠️ Đánh tốc độ (Gom 4 · Đánh 2 quái)"},
 }) do
     local key = o[1]
     local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
@@ -1504,7 +1651,6 @@ end
 cycle("Weapon", -2, "⚔ Vũ khí farm: ")
 cycle("Mastery", -1, "🌸 Vũ khí mastery: ")
 
--- Ô nhập chỉnh độ cao farm trực tiếp trên tab 1
 local heightBox = new("TextBox", {Size = UDim2.new(1, -8, 0, 30), LayoutOrder = 0,
     BackgroundColor3 = curTheme().panel, TextColor3 = curTheme().accent,
     PlaceholderText = tr("height_ph"), PlaceholderColor3 = Color3.fromRGB(205, 165, 125),
@@ -1523,7 +1669,6 @@ bind(heightBox.FocusLost, function()
     heightBox.Text = "📏 Độ cao farm: " .. tostring(C.Height)
 end)
 
--- Dải chấm màu nhỏ gọn trên tab 1
 local themeBar = new("Frame", {Size = UDim2.new(1, -8, 0, 22), LayoutOrder = 1,
     BackgroundTransparency = 1, ZIndex = 5}, page)
 new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
@@ -1915,10 +2060,10 @@ task.spawn(function()
 end)
 task.spawn(function()
     while K7.alive do
-        if on(1) or on(2) or on(3) or on(113) or on(301) or C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas or C.FastAttackV4 or C.FastAttackV3 then
-            pcall(attack, 115)
+        if on(1) or on(2) or on(3) or on(113) or on(301) or C.SpeedAttackWarn or C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas or C.FastAttackV4 or C.FastAttackV3 then
+            pcall(attack, 130)
         end
-        task.wait(0.01)
+        task.wait(0.008)
     end
 end)
 task.spawn(function()
@@ -1957,8 +2102,9 @@ bind(RunService.Heartbeat, function()
         fps, frames, last = frames / (now - last), 0, now
         local ping = 0
         pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-        hud.Text = ("Qtop8b2 | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d\n%s"):format(
-            fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, showLog and status or "")
+        local warnTag = (C.SpeedAttackWarn ~= false) and " ⚠️" or ""
+        hud.Text = ("Qtop8b2%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
+            warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
     end
 end)
 
@@ -2010,7 +2156,7 @@ local EXT_ITEMS = {
     "Đếm Lì Xì / Rương","Reset Bộ Đếm","Xuất Config Nhanh","Nạp Config Nhanh","Đổi Theme Màu (Qtop8b2)",
     "Dịch Giao Diện Việt / Anh","Đèn Lồng UI","Chế Độ Tiết Kiệm Pin","Khóa Kéo UI","Khởi Động Lại Hub",
     -- 301..312
-    "Fast Attack V4 (0.01s)","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
+    "Fast Attack V4 (0.01s) ⚠️","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
     "Auto Ken / Haki Sync","Radar Boss Alert","Auto Buso V2 Check","Smooth Camera Lock","Quick Server Hop Low Ping",
     "Auto Save Every 60s","Export Status Report",
     -- 313..400
@@ -2084,7 +2230,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 287 then K7.Add(n, "button", function() if setfpscap then setfpscap(144) log("FPS Cap 144") end end)
     elseif n == 288 then K7.Add(n, "button", function() if setfpscap then setfpscap(240) log("FPS Cap 240") end end)
     elseif n == 290 then K7.Add(n, "button", function() log(tr("tet_wish")) end)
-    elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 save() log(tr("reset_cnt")) end)
+    elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 C.CandyCount = 0 save() log(tr("reset_cnt")) end)
     elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
     elseif n == 295 or n == 383 then K7.Add(n, "button", toggleMenuMode)
     elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() applyMenuTheme() log(tr("lang_switched")) end)
@@ -2093,7 +2239,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 310 then K7.Add(n, "button", hop)
     elseif n == 312 then
         K7.Add(n, "button", function()
-            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.Speed, C.Height, C.MenuMode)
+            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
             if setclipboard then pcall(setclipboard, report) end
             log(report)
         end)
@@ -2115,7 +2261,7 @@ for i, label in ipairs(EXT_ITEMS) do
     else
         K7.Add(n, "toggle", function(state)
             if n == 112 then C.FastAttackV2 = state save() end
-            if n == 301 then C.FastAttackV4 = state C.FastAttackV3 = state save() end
+            if n == 301 then C.FastAttackV4 = state C.FastAttackV3 = state C.SpeedAttackWarn = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             if n == 401 then C.FarmChristmas = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             log((state and tr("toggle_on") or tr("toggle_off")) .. label)
         end)
