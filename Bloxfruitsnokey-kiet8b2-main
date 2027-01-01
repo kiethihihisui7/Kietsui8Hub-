@@ -20,6 +20,28 @@ if env.K7 and env.K7.Stop then pcall(env.K7.Stop) end
 local K7 = {alive = true, conns = {}}
 env.K7 = K7
 
+local OLD_GUI_NAMES = {
+    RealKidHub = true, K7TetHub = true, Qtop8b2Hub = true, Qtop8b2TetHub = true,
+    Rayfield = true, Orion = true, OrionLibrary = true, Kavo = true, Fluent = true,
+}
+local function purgeOldMenus()
+    local targets = {}
+    if gethui then pcall(function() local h = gethui() if h then table.insert(targets, h) end end) end
+    pcall(function() table.insert(targets, game:GetService("CoreGui")) end)
+    pcall(function()
+        local pg = LP:FindFirstChild("PlayerGui")
+        if pg then table.insert(targets, pg) end
+    end)
+    for _, root in ipairs(targets) do
+        for _, g in ipairs(root:GetChildren()) do
+            if g:IsA("ScreenGui") and OLD_GUI_NAMES[g.Name] then
+                pcall(function() g:Destroy() end)
+            end
+        end
+    end
+end
+purgeOldMenus()
+
 -------------------- CONFIG --------------------
 local FILE, SAVE = "Qtop8b2TetHub.lua", "Qtop8b2TetHub.json"
 local QUEST_MOB_COUNT = 8
@@ -41,10 +63,9 @@ local C = {
 }
 local hasSavedCfg = false
 pcall(function()
-    local saveFile = (isfile and isfile(SAVE)) and SAVE or ((isfile and isfile("K7TetHub.json")) and "K7TetHub.json" or nil)
-    if saveFile then
+    if isfile and isfile(SAVE) then
         hasSavedCfg = true
-        local decoded = Http:JSONDecode(readfile(saveFile))
+        local decoded = Http:JSONDecode(readfile(SAVE))
         if type(decoded) == "table" then
             local savedOn = decoded.on
             for k, v in pairs(decoded) do
@@ -1027,7 +1048,6 @@ local function takeQuestIfReady(q, valid)
         return
     end
 
-    -- GUI Quest đã tắt: chỉ cho phép nhận quest mới khi đã hoàn thành đủ 8 quái (hoặc chưa từng khóa quest)
     if lockedQuest and not lockedQuest.isBoss then
         if questCompletedWait or questKills >= QUEST_MOB_COUNT then
             lockedQuest, questKills, questCompletedWait = nil, 0, false
@@ -1451,7 +1471,7 @@ local function updateEsp()
     end
 end
 
--------------------- UI REALKID HUB STYLE --------------------
+-------------------- UI REALKID HUB STYLE (DUY NHẤT) --------------------
 local LOGO_TEXT = "RK"
 local NAMES = {
  [1]={"Auto Farm Level","Auto Farm Nearest","Mob Aura","Bring Mob","Fast Attack",
@@ -1986,7 +2006,7 @@ local function applyMenuTheme()
     hudStroke.Color = t.accent
     section.TextColor3 = t.accent
     grad.Color = t.seq
-    stroke.Thickness = (C.MenuMode == "GLASS") and 2.2 or 2.2
+    stroke.Thickness = 2.2
     for _, st in ipairs(rowStrokes) do
         st.Color = t.accent
         st.Transparency = (C.MenuMode == "GLASS") and 0.55 or 0.65
@@ -2352,7 +2372,7 @@ task.spawn(function()
     task.wait(2)
     while K7.alive do
         local ok, err = pcall(step)
-        if not ok and os.clock() - lastError > 5 then lastError = os.clock() warn("[RealKidHub]", err) end
+        if not ok and os.clock() - lastError > 5 then lastError = os.clock() warn("[Qtop8b2Hub]", err) end
         if not busy() and not manual then hold(false) lastProgress = os.clock()
         elseif on(94) and os.clock() - lastProgress > 180 then rejoin() lastProgress = os.clock() end
         task.wait(0.18)
@@ -2648,5 +2668,5 @@ local function intro()
 end
 task.spawn(function()
     local ok, err = pcall(intro)
-    if not ok then warn("[RealKidHub intro]", err) main.Visible, float.Visible = true, true end
+    if not ok then warn("[Qtop8b2Hub intro]", err) main.Visible, float.Visible = true, true end
 end)
