@@ -1,4 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + BRING 4 / HIT 3 (UNDER GROUP)
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + BRING 4 / HIT 3 (FIX MENU)
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -1599,7 +1599,7 @@ local function new(class, props, parent)
     return o
 end
 local function round(o, r)
-    new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o)
+    if o then new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
 end
 
 local function getGuiParent()
@@ -1746,8 +1746,10 @@ local rowStrokes = {}
 local function filter()
     local text = search.Text:lower()
     for id, r in pairs(rows) do
-        if text == "" then r.btn.Visible = r.tab == current
-        else r.btn.Visible = (tostring(id) .. " " .. r.name):lower():find(text, 1, true) ~= nil end
+        if r and r.btn then
+            if text == "" then r.btn.Visible = r.tab == current
+            else r.btn.Visible = (tostring(id) .. " " .. tostring(r.name)):lower():find(text, 1, true) ~= nil end
+        end
     end
     local t = curTheme()
     for i, b in pairs(tabButtons) do
@@ -1766,7 +1768,7 @@ end
 
 local function draw(id)
     local r = rows[id]
-    if not r then return end
+    if not r or not r.switch or not r.mark then return end
     local t = curTheme()
     r.btn.Text = ("%s. %s"):format(tostring(id), mcText(r.name))
     r.btn.TextColor3 = r.kind and WHITE or Color3.fromRGB(165, 155, 150)
@@ -1911,9 +1913,10 @@ end
 bind(search.FocusLost, function()
     if pending then
         local r, text = rows[pending], search.Text
-        pending, r.waiting = nil, false
+        pending = nil
+        if r then r.waiting = false end
         search.Text, search.PlaceholderText = "", tr("search_ph")
-        if text ~= "" and r.fn then task.spawn(pcall, r.fn, text) end
+        if text ~= "" and r and r.fn then task.spawn(pcall, r.fn, text) end
     end
     filter()
 end)
@@ -2031,7 +2034,7 @@ local function setTheme(mode)
     if not THEMES[mode] then return end
     C.MenuMode = mode
     save()
-    applyMenuTheme()
+    pcall(applyMenuTheme)
     log(tr("theme_switched") .. THEMES[mode].label)
 end
 
@@ -2055,7 +2058,7 @@ bind(switchBtn.Activated, toggleMenuMode)
 bind(langBtn.Activated, function()
     C.Lang = (C.Lang == "VI") and "EN" or "VI"
     save()
-    applyMenuTheme()
+    pcall(applyMenuTheme)
     log(tr("lang_switched"))
 end)
 
@@ -2070,7 +2073,7 @@ local float = button({Size = UDim2.fromOffset(96, 44),
     Position = UDim2.new(0, 12, 0.25, 0), Text = LOGO_TEXT,
     TextColor3 = WHITE, BackgroundColor3 = THEMES.GLASS.bg, BackgroundTransparency = 0.2,
     TextSize = 14, ClipsDescendants = true, Visible = true}, gui)
-float.UICorner.CornerRadius = UDim.new(0, 14)
+round(float, 14)
 local floatStroke = new("UIStroke", {Thickness = 3, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, float)
 local floatGrad = new("UIGradient", {Color = THEMES.GLASS.seq}, floatStroke)
 local floatSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UDim2.new(-0.9, 0, -0.4, 0),
@@ -2523,7 +2526,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 C.CandyCount = 0 save() log(tr("reset_cnt")) end)
     elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
     elseif n == 295 or n == 383 then K7.Add(n, "button", toggleMenuMode)
-    elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() applyMenuTheme() log(tr("lang_switched")) end)
+    elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() pcall(applyMenuTheme) log(tr("lang_switched")) end)
     elseif n == 299 then K7.Add(n, "button", function() uiLocked = not uiLocked header.Active = not uiLocked log(uiLocked and tr("ui_locked") or tr("ui_unlocked")) end)
     elseif n == 300 or n == 400 then K7.Add(n, "button", function() save() if isfile and isfile(FILE) then loadstring(readfile(FILE))() end end)
     elseif n == 310 then K7.Add(n, "button", hop)
@@ -2558,42 +2561,49 @@ for i, label in ipairs(EXT_ITEMS) do
     end
 end
 
-applyMenuTheme()
+pcall(applyMenuTheme)
+main.Visible, float.Visible = true, true
 log(tr("boot"))
 
 bind(LP.OnTeleport, function() save() queueSelf() end)
 
+task.delay(2.5, function()
+    if K7.alive then
+        main.Visible = true
+        float.Visible = true
+    end
+end)
+
 local function intro()
-    main.Visible, float.Visible = false, false
     local t = curTheme()
-    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10}, gui)
+    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 50}, gui)
     local function text(str, y, size, color)
-        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = mcText(str), TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 12}, bg)
+        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = mcText(str), TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 52}, bg)
     end
     local title = text("🧧 QTOP8B2 HUB TẾT 🏮", 0.27, 36, t.accent)
     text("🌸 Chúc Mừng Năm Mới · Minecraft 2027 🌸", 0.43, 20, t.text)
     local pop = new("UIScale", {Scale = 0.2}, title)
-    TweenService:Create(pop, TweenInfo.new(0.8, Enum.EasingStyle.Back), {Scale = 1}):Play()
-    local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 12}, bg)
+    TweenService:Create(pop, TweenInfo.new(0.6, Enum.EasingStyle.Back), {Scale = 1}):Play()
+    local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 52}, bg)
     round(bar, 7)
-    local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 13}, bar)
+    local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 53}, bar)
     round(fill, 7)
     new("UIGradient", {Color = t.seq}, fill)
     local percent = text("Đang tải Qtop8b2 Tết... 0%", 0.68, 16, t.accent)
-    local skip = button({Size = UDim2.fromOffset(92, 28), Position = UDim2.new(0.5, -46, 0.78, 0), Text = "Bỏ qua ⏭", BackgroundColor3 = t.header, TextColor3 = t.accent, ZIndex = 14}, bg)
+    local skip = button({Size = UDim2.fromOffset(92, 28), Position = UDim2.new(0.5, -46, 0.78, 0), Text = "Bỏ qua ⏭", BackgroundColor3 = t.header, TextColor3 = t.accent, ZIndex = 54}, bg)
     local skipped = false
     skip.Activated:Connect(function() skipped = true end)
     for i = 1, 100 do
         if not K7.alive or skipped then break end
         percent.Text = "Đang tải Qtop8b2 Tết... " .. i .. "%"
         fill.Size = UDim2.fromScale(i / 100, 1)
-        task.wait(0.012)
+        task.wait(0.008)
     end
     pcall(function() bg:Destroy() end)
     main.Visible, float.Visible = true, true
     log(tr("boot_done"))
 end
 task.spawn(function()
-    local ok, err = pcall(intro)
-    if not ok then warn("[Qtop8b2 intro]", err) main.Visible, float.Visible = true, true end
+    pcall(intro)
+    main.Visible, float.Visible = true, true
 end)
