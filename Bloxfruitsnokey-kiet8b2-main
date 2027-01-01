@@ -1,4 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - REALKID HUB UI + LÕI + BATCH 101..415 + XMAS EVENT + V1000000 + ANTI-APPROACH + STRICT 8-MOB QUEST + 4-MOB COMBAT (UNDER GROUP)
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..415 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + 4-MOB COMBAT (UNDER GROUP)
      + AUTO CODE ALL + MINECRAFT FIXLAG + UP TỘC + NHIỆM VỤ ẨN + ĐỔI SERVER
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
@@ -20,28 +20,6 @@ if env.K7 and env.K7.Stop then pcall(env.K7.Stop) end
 local K7 = {alive = true, conns = {}}
 env.K7 = K7
 
-local OLD_GUI_NAMES = {
-    RealKidHub = true, K7TetHub = true, Qtop8b2Hub = true, Qtop8b2TetHub = true,
-    Rayfield = true, Orion = true, OrionLibrary = true, Kavo = true, Fluent = true,
-}
-local function purgeOldMenus()
-    local targets = {}
-    if gethui then pcall(function() local h = gethui() if h then table.insert(targets, h) end end) end
-    pcall(function() table.insert(targets, game:GetService("CoreGui")) end)
-    pcall(function()
-        local pg = LP:FindFirstChild("PlayerGui")
-        if pg then table.insert(targets, pg) end
-    end)
-    for _, root in ipairs(targets) do
-        for _, g in ipairs(root:GetChildren()) do
-            if g:IsA("ScreenGui") and OLD_GUI_NAMES[g.Name] then
-                pcall(function() g:Destroy() end)
-            end
-        end
-    end
-end
-purgeOldMenus()
-
 -------------------- CONFIG --------------------
 local FILE, SAVE = "Qtop8b2TetHub.lua", "Qtop8b2TetHub.json"
 local QUEST_MOB_COUNT = 8
@@ -59,13 +37,14 @@ local C = {
     FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
     AutoRedeemCodes = true, FixLagMinecraft = false, AutoRaceUp = false, AutoSecretQuest = false,
     RedeemedCodes = {},
-    Lang = "VI", MenuMode = "REALKID",
+    Lang = "VI", MenuMode = "TET",
 }
 local hasSavedCfg = false
 pcall(function()
-    if isfile and isfile(SAVE) then
+    local saveFile = (isfile and isfile(SAVE)) and SAVE or ((isfile and isfile("K7TetHub.json")) and "K7TetHub.json" or nil)
+    if saveFile then
         hasSavedCfg = true
-        local decoded = Http:JSONDecode(readfile(SAVE))
+        local decoded = Http:JSONDecode(readfile(saveFile))
         if type(decoded) == "table" then
             local savedOn = decoded.on
             for k, v in pairs(decoded) do
@@ -98,9 +77,9 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "REALKID HUB sẵn sàng · Đủ 8 quái mới nhận quest + 4Q dưới + Code + Minecraft FixLag",
-        boot_done = "REALKID HUB sẵn sàng (415+ tính năng)",
-        search_ph = "🔎 Tìm trong REALKID HUB (415+ tính năng)...",
+        boot = "Qtop8b2 Tết sẵn sàng · Quest 8 quái + 4Q dưới + Code + Minecraft FixLag + Up Tộc + Q Ẩn 🧧",
+        boot_done = "Qtop8b2 Tết sẵn sàng (415+ tính năng) 🧧",
+        search_ph = "🔎 Tìm trong Qtop8b2 Tết (415+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
         height_ph = "📏 Độ cao farm (vd: 8) rồi Enter",
         search_res = "🔎 Kết quả tìm kiếm",
@@ -109,7 +88,6 @@ local L10N = {
         lang_btn = "🌐 VI",
         to_npc = "Bay tới NPC nhận quest (8 quái): ",
         take_quest = "Nhận quest (8 quái): ",
-        wait_quest_finish = "Đang giữ quest (%d/%d), đánh xong mới nhận lại",
         wait_mob = "Chưa thấy bãi %s, farm quái gần...",
         go_mob = "Đang tới ",
         low_hp = "Máu thấp, bay lên chờ hồi",
@@ -129,7 +107,7 @@ local L10N = {
         cleared_wl = "Đã xóa Whitelist",
         added_wl = "Đã thêm Whitelist",
         restored_gfx = "Đã khôi phục đồ họa",
-        tet_wish = "Chúc Tết 2027 an khang, RealKid cày mượt!",
+        tet_wish = "Chúc Tết 2027 an khang, Qtop8b2 cày mượt!",
         reset_cnt = "Đã reset bộ đếm",
         sync_cfg = "Đã đồng bộ Config",
         toggle_on = "Bật: ",
@@ -151,9 +129,9 @@ local L10N = {
     },
     EN = {
         ready = "Ready",
-        boot = "REALKID HUB ready · Strict 8-Mob Quest + 4Q Under + Codes + Minecraft FixLag",
-        boot_done = "REALKID HUB ready (415+ features)",
-        search_ph = "🔎 Search REALKID HUB (415+ features)...",
+        boot = "Qtop8b2 Tet ready · 8-Mob Quest + 4Q Under + Codes + Minecraft FixLag + Race + Secret Q 🧧",
+        boot_done = "Qtop8b2 Tet ready (415+ features) 🧧",
+        search_ph = "🔎 Search Qtop8b2 Tet (415+ features)...",
         input_ph = "Type for #%d then Enter",
         height_ph = "📏 Farm height (e.g. 8) then Enter",
         search_res = "🔎 Search results",
@@ -162,7 +140,6 @@ local L10N = {
         lang_btn = "🌐 EN",
         to_npc = "Flying to quest NPC (8 mobs): ",
         take_quest = "Taking quest (8 mobs): ",
-        wait_quest_finish = "Quest locked (%d/%d), finish before re-taking",
         wait_mob = "No %s spawn found, farming nearby...",
         go_mob = "Moving to ",
         low_hp = "Low HP, lifting to recover",
@@ -182,7 +159,7 @@ local L10N = {
         cleared_wl = "Cleared Whitelist",
         added_wl = "Added to Whitelist",
         restored_gfx = "Graphics restored",
-        tet_wish = "Happy Tet 2027, RealKid smooth grind!",
+        tet_wish = "Happy Tet 2027, Qtop8b2 smooth grind!",
         reset_cnt = "Counters reset",
         sync_cfg = "Config synced",
         toggle_on = "ON: ",
@@ -263,16 +240,16 @@ end
 
 -------------------- AUTO REDEEM ALL CODES --------------------
 local ALL_CODES = {
-    "LIBERTY_TC", "TRIAL_TC", "ADMIN_TROLL", "NOMOREHACKS", "KITT_RESET",
+    "LIBERTY_TC", "TRIAL_TC", "ADMIN_TROLL", "NOMOREHACKS", "BANEX layouts", "KITT_RESET",
     "Sub2OfficialNoobie", "SUB2GAMERROBOT_EXP1", "SUB2GAMERROBOT_RESET1", "SUB2NOOBMASTER123",
     "SUB2DAIGROCK", "AXIORE", "TantaiGaming", "STRAWHATMAINE", "kittgaming", "Sub2Fer999",
     "Enyu_is_Pro", "Magicbus", "JCWK", "Starcodeheo", "Bluxxy", "fudd10_v2", "FUDD10",
     "BIGNEWS", "THEGREATACE", "SUB2CAPTAINMAUI", "SUB2OJNOOB", "SUB2TYLER", "StrawHatMaine",
-    "EARNINGFK", "FIGHT4FUTURE", "NOEXPLOIT", "ENYUISPRO", "CHEOPLER",
+    "SUB2NOOBMASTER123", "EARNINGFK", "FIGHT4FUTURE", "NOEXPLOIT", "ENYUISPRO", "CHEOPLER",
     "STAYHUMAN", "RESETDLC", "EXP_5B", "GAMER_ROBOT_1M", "SUBGAMERROBOT_RESET", "RESET_5B",
     "CANDY_RESET", "ADMIN_STRENGTH", "GIFT_RESET", "TY_FOR_1B", "UPD16", "3BVISITS",
     "2BILLION", "CINCODOU", "SHUTDOWNFIX2", "JULYUPDATE_RESET", "STAFFBATTLE", "ADMIN_YB",
-    "DEVSCOOKING", "FRUITCAPACITY", "LIGHTNING", "KAI", "DRAGON", "TET2027", "REALKIDHUB",
+    "DEVSCOOKING", "FRUITCAPACITY", "LIGHTNING", "KAI", "DRAGON", "TET2027", "QTOP8B2",
 }
 local codeBusy = false
 local function redeemAllCodes(force)
@@ -789,7 +766,7 @@ local function hunt(names, valid, onKilled)
     return false
 end
 
--------------------- QUEST (SEA 1 - 2 - 3, ĐỦ 8 QUÁI MỚI NHẬN LẠI) --------------------
+-------------------- QUEST (SEA 1 - 2 - 3, 8 QUÁI, ĐÁNH XONG MỚI NHẬN LẠI) --------------------
 local SEA_MOBS = {
     [1] = {
         {req = 1, mob = "Bandit", island = "Pirate Starter"},
@@ -911,7 +888,7 @@ pcall(function() questData = require(RS:WaitForChild("Quests", 5)) end)
 local SKIP = {BartiloQuest = true, CitizenQuest = true, MarineQuest = true}
 local lockedQuest
 local questKills = 0
-local questCompletedWait = false
+local questCycleDone = false
 
 local function isBossMobName(mobName, count)
     if count == 1 then return true end
@@ -974,8 +951,8 @@ local function bossQuestFor(mobName)
 end
 
 local function questGui()
-    local mainGui = LP.PlayerGui:FindFirstChild("Main")
-    local q = mainGui and mainGui:FindFirstChild("Quest")
+    local main = LP.PlayerGui:FindFirstChild("Main")
+    local q = main and main:FindFirstChild("Quest")
     if q and q.Visible then
         local title, progText = "", ""
         pcall(function() title = q.Container.QuestTitle.Title.Text end)
@@ -1036,25 +1013,21 @@ local function takeQuestIfReady(q, valid)
     local has, title, guiDone, curKills = questGui()
     if has then
         if lockedQuest and title ~= "" and not title:lower():find(lockedQuest.mob:lower(), 1, true) then
-            lockedQuest, questKills, questCompletedWait = nil, 0, false
+            lockedQuest, questKills, questCycleDone = nil, 0, false
         elseif lockedQuest then
             questKills = math.max(questKills, curKills)
         end
         if guiDone or (lockedQuest and not lockedQuest.isBoss and questKills >= QUEST_MOB_COUNT) then
-            questCompletedWait = true
+            questCycleDone = true
             log(("Đã đủ %d/%d quái, chờ trả quest..."):format(math.min(QUEST_MOB_COUNT, math.max(questKills, curKills)), QUEST_MOB_COUNT))
             return
         end
         return
     end
 
-    if lockedQuest and not lockedQuest.isBoss then
-        if questCompletedWait or questKills >= QUEST_MOB_COUNT then
-            lockedQuest, questKills, questCompletedWait = nil, 0, false
-        else
-            log(tr("wait_quest_finish", questKills, QUEST_MOB_COUNT))
-            return
-        end
+    if lockedQuest and not questCycleDone and questKills < QUEST_MOB_COUNT then
+        log(("Đang giữ lượt %d/%d quái, chưa nhận lại"):format(questKills, QUEST_MOB_COUNT))
+        return
     end
 
     buso()
@@ -1068,8 +1041,15 @@ local function takeQuestIfReady(q, valid)
     comm("StartQuest", q.id, q.num)
     lockedQuest = q
     questKills = 0
-    questCompletedWait = false
+    questCycleDone = false
     task.wait(0.25)
+end
+
+local function recordQuestKill()
+    questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
+    if questKills >= QUEST_MOB_COUNT then
+        questCycleDone = true
+    end
 end
 
 local function farmLevel(valid)
@@ -1101,18 +1081,12 @@ local function farmLevel(valid)
         targetNames[seaEntry.mob] = true
     end
 
-    local hunted = hunt(targetNames, valid, function()
-        questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
-        if questKills >= QUEST_MOB_COUNT then questCompletedWait = true end
-    end)
+    local hunted = hunt(targetNames, valid, recordQuestKill)
     if not hunted then
         log(tr("wait_mob", q.mob))
         local near = findMob()
         if near then
-            fight(near, valid, function()
-                questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
-                if questKills >= QUEST_MOB_COUNT then questCompletedWait = true end
-            end)
+            fight(near, valid, recordQuestKill)
         else
             local p = fallbackSeaPos()
             if p then travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid) else task.wait(0.45) end
@@ -1126,7 +1100,7 @@ local function farmBossWithQuest(names, valid, flagId)
     local bq = targetName and bossQuestFor(targetName)
     if bq then takeQuestIfReady(bq, valid) end
     hunt(names, valid, function()
-        questKills += 1
+        recordQuestKill()
         if flagId then log("Xong Boss: " .. tostring(targetName)) end
     end)
 end
@@ -1471,8 +1445,8 @@ local function updateEsp()
     end
 end
 
--------------------- UI REALKID HUB STYLE (DUY NHẤT) --------------------
-local LOGO_TEXT = "RK"
+-------------------- UI Qtop8b2 MULTI-THEME --------------------
+local LOGO_TEXT = "Qtop8b2"
 local NAMES = {
  [1]={"Auto Farm Level","Auto Farm Nearest","Mob Aura","Bring Mob","Fast Attack",
   "Auto Quest","Auto Boss","Raid Boss","Bone Farm","Cake Prince","Dough King",
@@ -1497,19 +1471,11 @@ local NAMES = {
  [6]={"Hop Server","Rejoin","Auto Rejoin khi kẹt","Fix Lag V1-V5","Unlock FPS",
   "HUD FPS/Ping/Level/Beli","Status Log","Lưu / Tải Config","Panic Hide UI"},
 }
-local TABS = {"⚡ Auto Farm", "⚔ Fighting/Race", "🌊 Sea Event",
-    "🧭 Teleport", "👁 Visual/ESP", "⚙ Settings"}
+local TABS = {"🧧 Cày cấp", "🏮 Nhiệm vụ", "🌊 Biển Tết",
+    "🌸 Dịch chuyển", "👁 ESP & Người", "🧨 Tiện ích"}
 
-local THEME_ORDER = {"REALKID", "TET", "GLASS", "GOLD", "SILVER", "DIAMOND", "NEON_GREEN", "CYBER_PURPLE", "SAKURA", "OCEAN"}
+local THEME_ORDER = {"TET", "GLASS", "GOLD", "SILVER", "DIAMOND", "NEON_GREEN", "CYBER_PURPLE", "SAKURA", "OCEAN"}
 local THEMES = {
-    REALKID = {
-        label = "RealKid", bg = Color3.fromHex("#0D1117"), panel = Color3.fromHex("#161B22"),
-        header = Color3.fromHex("#0B192C"), accent = Color3.fromHex("#00E5FF"),
-        text = Color3.fromHex("#9BE7FF"), muted = Color3.fromHex("#2B3440"),
-        onBg = Color3.fromHex("#00D2FF"), onKnob = Color3.fromHex("#091018"),
-        trans = 0.04,
-        seq = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex("#00E5FF")), ColorSequenceKeypoint.new(0.5, Color3.fromHex("#38BDF8")), ColorSequenceKeypoint.new(1, Color3.fromHex("#22D3EE"))}),
-    },
     TET = {
         label = "Tết", bg = Color3.fromHex("#180D0B"), panel = Color3.fromHex("#2A1410"),
         header = Color3.fromHex("#C81E2B"), accent = Color3.fromHex("#FFE135"),
@@ -1585,7 +1551,7 @@ local THEMES = {
 }
 
 local function curTheme()
-    return THEMES[C.MenuMode] or THEMES.REALKID
+    return THEMES[C.MenuMode] or THEMES.TET
 end
 
 local WHITE = Color3.new(1, 1, 1)
@@ -1618,7 +1584,7 @@ local function getGuiParent()
 end
 
 local gui = new("ScreenGui", {
-    Name = "RealKidHub", ResetOnSpawn = false, IgnoreGuiInset = true,
+    Name = "Qtop8b2TetHub", ResetOnSpawn = false, IgnoreGuiInset = true,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 999999,
 }, getGuiParent())
 K7.gui = gui
@@ -1638,7 +1604,7 @@ local main = new("Frame", {Size = UDim2.fromOffset(MAIN_W, MAIN_H),
     Position = UDim2.new(0.5, -MAIN_W / 2, 0.5, -MAIN_H / 2), BackgroundColor3 = curTheme().bg,
     BackgroundTransparency = curTheme().trans, ClipsDescendants = true, Active = true,
     Visible = true}, gui)
-round(main, 14)
+round(main, 16)
 local scale = new("UIScale", {}, main)
 
 local function fit()
@@ -1657,42 +1623,42 @@ end
 local glossLayer = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
     ClipsDescendants = true, ZIndex = 2}, main)
 local sheen = new("Frame", {Size = UDim2.new(0.45, 0, 1.6, 0), Position = UDim2.new(-0.6, 0, -0.3, 0),
-    Rotation = 22, BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 2}, glossLayer)
+    Rotation = 22, BackgroundColor3 = WHITE, BackgroundTransparency = 0.85, BorderSizePixel = 0, ZIndex = 2}, glossLayer)
 new("UIGradient", {
     Transparency = NumberSequence.new({
         NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.45, 0.65),
-        NumberSequenceKeypoint.new(0.55, 0.65),
+        NumberSequenceKeypoint.new(0.45, 0.62),
+        NumberSequenceKeypoint.new(0.55, 0.62),
         NumberSequenceKeypoint.new(1, 1),
     })
 }, sheen)
 
-local stroke = new("UIStroke", {Thickness = 2.2, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, main)
+local stroke = new("UIStroke", {Thickness = 2.6, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, main)
 local grad = new("UIGradient", {Color = curTheme().seq}, stroke)
 
 local header = new("Frame", {Size = UDim2.new(1, 0, 0, HEADER_H), Active = true,
     BackgroundColor3 = curTheme().header, BorderSizePixel = 0, ZIndex = 4}, main)
-round(header, 14)
-local headerLine = new("Frame", {Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2),
+round(header, 16)
+local headerLine = new("Frame", {Size = UDim2.new(1, 0, 0, 3), Position = UDim2.new(0, 0, 1, -3),
     BackgroundColor3 = curTheme().accent, BorderSizePixel = 0, ZIndex = 5}, header)
 
-local logoBox = new("Frame", {Size = UDim2.fromOffset(48, 32), Position = UDim2.fromOffset(10, 8),
-    BackgroundColor3 = BLACK, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+local logoBox = new("Frame", {Size = UDim2.fromOffset(92, 34), Position = UDim2.fromOffset(10, 7),
+    BackgroundColor3 = BLACK, BackgroundTransparency = 0.22, BorderSizePixel = 0,
     ClipsDescendants = true, ZIndex = 6}, header)
-round(logoBox, 8)
-local logoStroke = new("UIStroke", {Thickness = 1.8, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, logoBox)
-local logoGrad = new("UIGradient", {Color = THEMES.REALKID.seq}, logoStroke)
+round(logoBox, 10)
+local logoStroke = new("UIStroke", {Thickness = 2.2, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, logoBox)
+local logoGrad = new("UIGradient", {Color = THEMES.GLASS.seq}, logoStroke)
 new("TextLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-    Text = LOGO_TEXT, TextColor3 = curTheme().accent, Font = Enum.Font.GothamBlack, TextSize = 14, ZIndex = 7}, logoBox)
+    Text = LOGO_TEXT, TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 13, ZIndex = 7}, logoBox)
 local logoSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UDim2.new(-0.9, 0, -0.4, 0),
-    Rotation = 25, BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 8}, logoBox)
+    Rotation = 25, BackgroundColor3 = WHITE, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = 8}, logoBox)
 
-local titleLbl = new("TextLabel", {Size = UDim2.new(1, -264, 1, 0), Position = UDim2.fromOffset(66, 0),
+local titleLbl = new("TextLabel", {Size = UDim2.new(1, -296, 1, 0), Position = UDim2.fromOffset(110, 0),
     BackgroundTransparency = 1, TextColor3 = curTheme().accent, Font = Enum.Font.GothamBlack,
-    TextSize = 13, Text = "REALKID HUB  ·  No Key",
+    TextSize = 13, Text = "QTOP8B2 HUB TẾT  ·  Minecraft FixLag",
     TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6}, header)
 
-local langBtn = button({Size = UDim2.fromOffset(54, 30), Position = UDim2.new(1, -180, 0, 9),
+local langBtn = button({Size = UDim2.fromOffset(56, 30), Position = UDim2.new(1, -182, 0, 9),
     Text = tr("lang_btn"), TextSize = 12, BackgroundColor3 = curTheme().bg, TextColor3 = curTheme().text, ZIndex = 6}, header)
 local switchBtn = button({Size = UDim2.fromOffset(104, 30), Position = UDim2.new(1, -120, 0, 9),
     Text = tr("theme_btn", curTheme().label), TextSize = 11, BackgroundColor3 = curTheme().bg, TextColor3 = WHITE, ZIndex = 6}, header)
@@ -1702,7 +1668,7 @@ local mini = button({Size = UDim2.fromOffset(28, 30), Position = UDim2.new(1, -3
 local search = new("TextBox", {Size = UDim2.new(1, -18, 0, 32),
     Position = UDim2.fromOffset(9, 56), BackgroundColor3 = curTheme().panel,
     TextColor3 = curTheme().accent, PlaceholderText = tr("search_ph"),
-    PlaceholderColor3 = Color3.fromRGB(140, 175, 195), Text = "", TextSize = 13,
+    PlaceholderColor3 = Color3.fromRGB(205, 165, 125), Text = "", TextSize = 13,
     Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, ZIndex = 4}, main)
 round(search)
 local searchStroke = new("UIStroke", {Color = curTheme().text, Thickness = 1, Transparency = 0.55}, search)
@@ -1712,7 +1678,7 @@ local side = new("ScrollingFrame", {Size = UDim2.fromOffset(174, MAIN_H - 152),
     ScrollBarThickness = 4, ScrollBarImageColor3 = curTheme().accent,
     CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
     ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 4}, main)
-round(side, 10)
+round(side, 12)
 new("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8),
     PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 8)}, side)
 new("UIListLayout", {Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder}, side)
@@ -1722,7 +1688,7 @@ local page = new("ScrollingFrame", {Size = UDim2.new(1, -200, 0, MAIN_H - 152),
     BackgroundTransparency = 0.35, BorderSizePixel = 0, ScrollBarThickness = 5,
     ScrollBarImageColor3 = curTheme().accent, CanvasSize = UDim2.new(),
     AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 4}, main)
-round(page, 10)
+round(page, 12)
 new("UIPadding", {PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7),
     PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7)}, page)
 new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, page)
@@ -1768,7 +1734,7 @@ local function draw(id)
     if not r then return end
     local t = curTheme()
     r.btn.Text = ("%s. %s"):format(tostring(id), r.name)
-    r.btn.TextColor3 = r.kind and WHITE or Color3.fromRGB(150, 165, 180)
+    r.btn.TextColor3 = r.kind and WHITE or Color3.fromRGB(165, 155, 150)
     local toggle = r.kind == "toggle"
     r.switch.Visible = toggle
     r.mark.Visible = not toggle
@@ -1942,7 +1908,7 @@ cycle("Mastery", -1, "🌸 Vũ khí mastery: ")
 
 local heightBox = new("TextBox", {Size = UDim2.new(1, -8, 0, 30), LayoutOrder = 0,
     BackgroundColor3 = curTheme().panel, TextColor3 = curTheme().accent,
-    PlaceholderText = tr("height_ph"), PlaceholderColor3 = Color3.fromRGB(140, 175, 195),
+    PlaceholderText = tr("height_ph"), PlaceholderColor3 = Color3.fromRGB(205, 165, 125),
     Text = "📏 Độ cao farm: " .. tostring(C.Height), TextSize = 12,
     Font = Enum.Font.GothamBold, ClearTextOnFocus = true, ZIndex = 5}, page)
 round(heightBox)
@@ -1973,9 +1939,9 @@ local function applyMenuTheme()
     header.BackgroundTransparency = (C.MenuMode == "GLASS") and 0.22 or 0
     headerLine.BackgroundColor3 = t.accent
     local mcTag = C.FixLagMinecraft and " · Minecraft FixLag" or ""
-    titleLbl.Text = (C.MenuMode == "REALKID")
-        and ("REALKID HUB · S" .. currentSea() .. mcTag)
-        or ("RK · " .. t.label:upper() .. mcTag)
+    titleLbl.Text = (C.MenuMode == "GLASS")
+        and (LOGO_TEXT .. " GLASS · S" .. currentSea() .. mcTag)
+        or ("QTOP8B2 · " .. t.label:upper() .. mcTag)
     titleLbl.TextColor3 = t.accent
     switchBtn.Text = tr("theme_btn", t.label)
     switchBtn.BackgroundColor3 = t.bg
@@ -2006,7 +1972,7 @@ local function applyMenuTheme()
     hudStroke.Color = t.accent
     section.TextColor3 = t.accent
     grad.Color = t.seq
-    stroke.Thickness = 2.2
+    stroke.Thickness = (C.MenuMode == "GLASS") and 2.2 or 2.6
     for _, st in ipairs(rowStrokes) do
         st.Color = t.accent
         st.Transparency = (C.MenuMode == "GLASS") and 0.55 or 0.65
@@ -2072,15 +2038,15 @@ bind(mini.Activated, function()
     mini.Text = collapsed and "+" or "-"
 end)
 
-local float = button({Size = UDim2.fromOffset(64, 42),
+local float = button({Size = UDim2.fromOffset(96, 44),
     Position = UDim2.new(0, 12, 0.25, 0), Text = LOGO_TEXT,
-    TextColor3 = THEMES.REALKID.accent, BackgroundColor3 = THEMES.REALKID.bg, BackgroundTransparency = 0.12,
+    TextColor3 = WHITE, BackgroundColor3 = THEMES.GLASS.bg, BackgroundTransparency = 0.2,
     TextSize = 14, ClipsDescendants = true, Visible = true}, gui)
-float.UICorner.CornerRadius = UDim.new(0, 12)
-local floatStroke = new("UIStroke", {Thickness = 2.4, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, float)
-local floatGrad = new("UIGradient", {Color = THEMES.REALKID.seq}, floatStroke)
+float.UICorner.CornerRadius = UDim.new(0, 14)
+local floatStroke = new("UIStroke", {Thickness = 3, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, float)
+local floatGrad = new("UIGradient", {Color = THEMES.GLASS.seq}, floatStroke)
 local floatSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UDim2.new(-0.9, 0, -0.4, 0),
-    Rotation = 25, BackgroundColor3 = WHITE, BackgroundTransparency = 0.75, BorderSizePixel = 0}, float)
+    Rotation = 25, BackgroundColor3 = WHITE, BackgroundTransparency = 0.72, BorderSizePixel = 0}, float)
 
 local uiLocked = false
 local function drag(handle, target, tap)
@@ -2372,7 +2338,7 @@ task.spawn(function()
     task.wait(2)
     while K7.alive do
         local ok, err = pcall(step)
-        if not ok and os.clock() - lastError > 5 then lastError = os.clock() warn("[Qtop8b2Hub]", err) end
+        if not ok and os.clock() - lastError > 5 then lastError = os.clock() warn("[Qtop8b2]", err) end
         if not busy() and not manual then hold(false) lastProgress = os.clock()
         elseif on(94) and os.clock() - lastProgress > 180 then rejoin() lastProgress = os.clock() end
         task.wait(0.18)
@@ -2427,9 +2393,8 @@ bind(RunService.Heartbeat, function()
         local v1mTag = (C.FastAttackV1M ~= false) and " V1M·4Q" or ""
         local mcTag = C.FixLagMinecraft and " ⛏MC" or ""
         local warnTag = (C.SpeedAttackWarn ~= false) and " ⚠️" or ""
-        local qTag = lockedQuest and (" Q:" .. math.min(QUEST_MOB_COUNT, questKills) .. "/8") or ""
-        hud.Text = ("REALKID%s%s%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
-            v1mTag, mcTag, warnTag, qTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
+        hud.Text = ("Qtop8b2%s%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
+            v1mTag, mcTag, warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
     end
 end)
 
@@ -2478,7 +2443,7 @@ local EXT_ITEMS = {
     "ESP Chữ Siêu Gọn","Xóa Toàn Bộ ESP","No Clip V2","Bay Nhanh Tạm Thời","Tăng Nhảy Cao V2",
     "Chống Rơi Vực","Tự Động Hồi Sinh Nhanh","Fix Lag Siêu Nhẹ","Fix Lag Siêu Mạnh","Khôi Phục Đồ Họa",
     "FPS Cap 60","FPS Cap 144","FPS Cap 240","Ẩn HUD Phụ","Hiện Lời Chúc Tết",
-    "Đếm Lì Xì / Rương","Reset Bộ Đếm","Xuất Config Nhanh","Nạp Config Nhanh","Đổi Theme Màu (RealKid)",
+    "Đếm Lì Xì / Rương","Reset Bộ Đếm","Xuất Config Nhanh","Nạp Config Nhanh","Đổi Theme Màu (Qtop8b2)",
     "Dịch Giao Diện Việt / Anh","Đèn Lồng UI","Chế Độ Tiết Kiệm Pin","Khóa Kéo UI","Khởi Động Lại Hub",
     -- 301..312
     "Fast Attack V1000000 ⚠️","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
@@ -2580,11 +2545,11 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 310 then K7.Add(n, "button", function() hop("low") end)
     elseif n == 312 or n == 415 then
         K7.Add(n, "button", function()
-            local report = ("REALKID | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
+            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
             if setclipboard then pcall(setclipboard, report) end
             log(report)
         end)
-    elseif n == 389 then
+    elseif n == 387 + 1 or n == 389 then
         K7.Add(n, "button", function()
             local _, hrp = char()
             if hrp and setclipboard then
@@ -2638,12 +2603,12 @@ bind(LP.OnTeleport, function() save() queueSelf() end)
 local function intro()
     main.Visible, float.Visible = false, false
     local t = curTheme()
-    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.16, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10}, gui)
+    local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10}, gui)
     local function text(str, y, size, color)
         return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = str, TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 12}, bg)
     end
-    local title = text("REALKID HUB", 0.27, 36, t.accent)
-    text("⚡ Blox Fruits · No Key · Xuân 2027", 0.43, 20, t.text)
+    local title = text("🧧 QTOP8B2 HUB TẾT 🏮", 0.27, 36, t.accent)
+    text("🌸 Chúc Mừng Năm Mới · Xuân 2027 🌸", 0.43, 20, t.text)
     local pop = new("UIScale", {Scale = 0.2}, title)
     TweenService:Create(pop, TweenInfo.new(0.8, Enum.EasingStyle.Back), {Scale = 1}):Play()
     local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 12}, bg)
@@ -2651,13 +2616,13 @@ local function intro()
     local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 13}, bar)
     round(fill, 7)
     new("UIGradient", {Color = t.seq}, fill)
-    local percent = text("Đang tải REALKID HUB... 0%", 0.68, 16, t.accent)
+    local percent = text("Đang tải Qtop8b2 Tết... 0%", 0.68, 16, t.accent)
     local skip = button({Size = UDim2.fromOffset(92, 28), Position = UDim2.new(0.5, -46, 0.78, 0), Text = "Bỏ qua ⏭", BackgroundColor3 = t.header, TextColor3 = t.accent, ZIndex = 14}, bg)
     local skipped = false
     skip.Activated:Connect(function() skipped = true end)
     for i = 1, 100 do
         if not K7.alive or skipped then break end
-        percent.Text = "Đang tải REALKID HUB... " .. i .. "%"
+        percent.Text = "Đang tải Qtop8b2 Tết... " .. i .. "%"
         fill.Size = UDim2.fromScale(i / 100, 1)
         task.wait(0.012)
     end
@@ -2668,5 +2633,5 @@ local function intro()
 end
 task.spawn(function()
     local ok, err = pcall(intro)
-    if not ok then warn("[Qtop8b2Hub intro]", err) main.Visible, float.Visible = true, true end
+    if not ok then warn("[Qtop8b2 intro]", err) main.Visible, float.Visible = true, true end
 end)
