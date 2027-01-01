@@ -34,6 +34,7 @@ local C = {
     AntiMobApproach = true,
     SpeedAttackWarn = true, GroupLimit = COMBAT_GROUP_LIMIT, MultiHitCount = COMBAT_GROUP_LIMIT,
     FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
+    AutoRedeemCodes = false, AutoRaceUp = false, AutoHiddenQuest = false,
     Lang = "VI", MenuMode = "TET",
 }
 local hasSavedCfg = false
@@ -70,12 +71,16 @@ local function save()
 end
 local function on(id) return C.on[tostring(id)] == true end
 
+local function mcText(s)
+    return (tostring(s):gsub("[Rr][Oo][Bb][Ll][Oo][Xx]", "Minecraft"))
+end
+
 -------------------- TRANSLATION (VI / EN) --------------------
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
         boot = "Qtop8b2 Tết sẵn sàng · Đánh dưới + Quest 8 quái + 4 quái + V1M ⚠️ 🧧",
-        boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng) 🧧",
+        boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng · Minecraft) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
         height_ph = "📏 Độ cao farm (vd: 8) rồi Enter",
@@ -119,11 +124,14 @@ local L10N = {
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
         xmas_gift = "Đang nhặt quà Giáng sinh: ",
         xmas_mob = "Đánh quái Giáng sinh (kẹo): ",
+        codes_done = "Đã thử nhập %d code",
+        race_step = "Đang kiểm tra / nâng tộc...",
+        hidden_step = "Đang làm nhiệm vụ ẩn...",
     },
     EN = {
         ready = "Ready",
         boot = "Qtop8b2 Tet ready · Under Hit + 8-Mob Quest + 4-Mob + V1M ⚠️ 🧧",
-        boot_done = "Qtop8b2 Tet ready (400+ features) 🧧",
+        boot_done = "Qtop8b2 Tet ready (400+ features · Minecraft) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
         height_ph = "📏 Farm height (e.g. 8) then Enter",
@@ -167,18 +175,21 @@ local L10N = {
         xmas_farm = "Farming Christmas event 🎄",
         xmas_gift = "Collecting Christmas gift: ",
         xmas_mob = "Fighting Christmas mob (candy): ",
+        codes_done = "Tried redeeming %d codes",
+        race_step = "Checking / upgrading race...",
+        hidden_step = "Running hidden quests...",
     },
 }
 local function tr(key, ...)
     local dict = L10N[C.Lang] or L10N.VI
     local s = dict[key] or L10N.VI[key] or key
-    if select("#", ...) > 0 then return s:format(...) end
-    return s
+    if select("#", ...) > 0 then return mcText(s:format(...)) end
+    return mcText(s)
 end
 
 -------------------- CORE --------------------
 local status = tr("ready")
-local function log(s) status = tostring(s) end
+local function log(s) status = mcText(tostring(s)) end
 local function bind(sig, fn)
     local c = sig:Connect(fn)
     table.insert(K7.conns, c)
@@ -225,6 +236,82 @@ local function currentSea()
     end
     local lv = dataValue("Level")
     if lv >= 1500 then return 3 elseif lv >= 700 then return 2 else return 1 end
+end
+
+-------------------- CODES / UP TỘC / NHIỆM VỤ ẨN --------------------
+local PROMO_CODES = {
+    "SUB2OFFICIALNOOBIE", "SUB2UNCLEKIZARU", "SUB2GAMERROBOT_RESET1", "SUB2GAMERROBOT_EXP1",
+    "SUB2NOOBMASTER123", "SUB2DAIGROCK", "AXIORE", "TANTAIGAMING", "STRAWHATMAINE",
+    "KITT_RESET", "FUDD10", "FUDD10_V2", "CHANDLER", "BIGNEWS", "THEGREATACE",
+    "NEWTROLL", "JCWK", "STARCODEHEO", "BLUUXUKAROT", "ENYU_IS_PRO",
+    "MAGICBUS", "SECRET_ADMIN", "SUB2CAPTAINMAUI", "KITTGAMING", "SUB2FER999",
+    "ADMIN_TROLL", "TRIAL_转变", "FIGHT4FRUIT", "GIFTING_RBX", "GAMER_ROBOT_1M",
+    "GAMERROBOT_YT", "RESETUSRDATA", "EXP_5B", "3BVISITS", "24NOVV", "SUB2OFFICIALNOOBIE2",
+    "BANEXUKAKYR", "CODESL blasting", "NOOB_REFUND", "DEVSCOOKING", "TY_FOR_80K",
+    "CINCAU", "NOOB2PRO", "DRAGONABUSE", "JCWK", "GIFT_RESET",
+}
+local lastCodeRun = 0
+local function redeemAllCodes(force)
+    if not force and os.clock() - lastCodeRun < 120 then return end
+    lastCodeRun = os.clock()
+    local rf = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("CommF_")
+    local codeRemote = RS:FindFirstChild("Remotes") and (RS.Remotes:FindFirstChild("Redeem") or RS.Remotes:FindFirstChild("Code"))
+    local tried = 0
+    for _, code in ipairs(PROMO_CODES) do
+        if type(code) == "string" and #code >= 3 and not code:find("%s") then
+            tried += 1
+            pcall(function()
+                if codeRemote and codeRemote:IsA("RemoteFunction") then
+                    codeRemote:InvokeServer(code)
+                elseif codeRemote and codeRemote:IsA("RemoteEvent") then
+                    codeRemote:FireServer(code)
+                end
+            end)
+            pcall(function()
+                if rf then rf:InvokeServer("RedeemCode", code) end
+            end)
+            if tried % 8 == 0 then task.wait(0.25) end
+        end
+    end
+    log(tr("codes_done", tried))
+end
+
+local lastRaceRun = 0
+local function raceUpStep()
+    if os.clock() - lastRaceRun < 8 then return end
+    lastRaceRun = os.clock()
+    log(tr("race_step"))
+    local sea = currentSea()
+    if sea == 2 then
+        pcall(function() comm("Alchemist", "1") end)
+        pcall(function() comm("Alchemist", "2") end)
+        pcall(function() comm("Alchemist", "3") end)
+    elseif sea == 3 then
+        pcall(function() comm("Wenlocktoad", "1") end)
+        pcall(function() comm("Wenlocktoad", "2") end)
+        pcall(function() comm("Wenlocktoad", "3") end)
+        pcall(function() comm("RaceV4Progress", "Check") end)
+        pcall(function() comm("RaceV4Progress", "Teleport") end)
+    end
+end
+
+local lastHiddenRun = 0
+local function hiddenQuestStep()
+    if os.clock() - lastHiddenRun < 10 then return end
+    lastHiddenRun = os.clock()
+    log(tr("hidden_step"))
+    local sea = currentSea()
+    if sea == 1 then
+        pcall(function() comm("BartiloQuestProgress", "BartiloBegin") end)
+        pcall(function() comm("CitizenQuestProgress", "Check") end)
+    elseif sea == 2 then
+        pcall(function() comm("BartiloQuestProgress", "Beginning") end)
+        pcall(function() comm("BartiloQuestProgress", "Colosseum") end)
+        pcall(function() comm("BartiloQuestProgress", "Inside") end)
+    elseif sea == 3 then
+        pcall(function() comm("CDKQuest", "Progress") end)
+        pcall(function() comm("SoulGuitarPuzzle", "Check") end)
+    end
 end
 
 -------------------- TWEEN / BAY ĐỒNG BỘ & CHỐNG GIẬT --------------------
@@ -674,7 +761,6 @@ local function fight(mob, valid, onKilled)
         if on(303) then h = math.max(6, h) end
         hrp.AssemblyLinearVelocity = Vector3.zero
         hrp.AssemblyAngularVelocity = Vector3.zero
-        -- Đánh quái dưới: đứng dưới chân quái và ngước lên đánh
         hrp.CFrame = CFrame.new(anchor - Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(90), 0, 0)
 
         attack(160)
@@ -976,7 +1062,6 @@ local function takeQuestIfReady(q, valid)
         return
     end
 
-    -- Đang có quest dở dang chưa đủ 8 mạng thì KHÔNG nhận lại quest mới
     if lockedQuest and not lockedQuest.isBoss and not questCompletedCycle and questKills < QUEST_MOB_COUNT then
         return
     end
@@ -1564,7 +1649,7 @@ local logoSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UD
 
 local titleLbl = new("TextLabel", {Size = UDim2.new(1, -296, 1, 0), Position = UDim2.fromOffset(110, 0),
     BackgroundTransparency = 1, TextColor3 = curTheme().accent, Font = Enum.Font.GothamBlack,
-    TextSize = 14, Text = "QTOP8B2 HUB TẾT  ·  Xuân 2027",
+    TextSize = 14, Text = "QTOP8B2 HUB TẾT  ·  Minecraft 2027",
     TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6}, header)
 
 local langBtn = button({Size = UDim2.fromOffset(56, 30), Position = UDim2.new(1, -182, 0, 9),
@@ -1642,7 +1727,7 @@ local function draw(id)
     local r = rows[id]
     if not r then return end
     local t = curTheme()
-    r.btn.Text = ("%s. %s"):format(tostring(id), r.name)
+    r.btn.Text = ("%s. %s"):format(tostring(id), mcText(r.name))
     r.btn.TextColor3 = r.kind and WHITE or Color3.fromRGB(165, 155, 150)
     local toggle = r.kind == "toggle"
     r.switch.Visible = toggle
@@ -1697,14 +1782,14 @@ end
 
 local function addTabButton(tabIdx, title)
     local tb = button({Size = UDim2.new(1, -4, 0, 32), LayoutOrder = tabIdx,
-        Text = title, TextXAlignment = Enum.TextXAlignment.Left}, side)
+        Text = mcText(title), TextXAlignment = Enum.TextXAlignment.Left}, side)
     new("UIPadding", {PaddingLeft = UDim.new(0, 10)}, tb)
     local bar = new("Frame", {Size = UDim2.fromOffset(3, 20),
         Position = UDim2.new(0, 2, 0.5, -10), BackgroundColor3 = curTheme().accent,
         BorderSizePixel = 0, Visible = false}, tb)
     round(bar, 2)
     tabButtons[tabIdx], tabBars[tabIdx] = tb, bar
-    TABS[tabIdx] = title
+    TABS[tabIdx] = mcText(title)
     bind(tb.Activated, function() current, search.Text = tabIdx, "" filter() end)
 end
 
@@ -1716,8 +1801,8 @@ for tab, list in ipairs(NAMES) do
         local n = id
         local b = button({Size = UDim2.new(1, -8, 0, 35), LayoutOrder = n * 10,
             TextXAlignment = Enum.TextXAlignment.Left,
-            TextTruncate = Enum.TextTruncate.AtEnd, Text = name}, page)
-        rows[n] = {btn = b, name = name, tab = tab}
+            TextTruncate = Enum.TextTruncate.AtEnd, Text = mcText(name)}, page)
+        rows[n] = {btn = b, name = mcText(name), tab = tab}
         decorate(b, rows[n])
         bindRowClick(n, rows[n])
         draw(n)
@@ -1989,7 +2074,7 @@ function K7.Add(n, kind, fn)
     if kind == "toggle" and fn and on(n) then task.spawn(pcall, fn, true) end
 end
 K7.api = {comm = comm, travel = travel, fight = fight, hunt = hunt,
-    char = char, on = on, log = log, equip = equip, C = C}
+    char = char, on = on, log = log, equip = equip, C = C, redeemAllCodes = redeemAllCodes}
 
 for _, n in ipairs({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,
     50,51,53,63,64,65,66,67,80,81,82,83,84,85,89,94}) do
@@ -2185,6 +2270,8 @@ local function step()
     if crowded() then hold(false) log(tr("crowd")) return end
     if on(15) and collect(fruits(), V(15)) then return end
     if on(14) and chestStep() then return end
+    if C.AutoHiddenQuest then hiddenQuestStep() end
+    if C.AutoRaceUp or on(118) or on(164) or on(165) or on(166) or on(326) or on(327) then raceUpStep() end
     local bosses = on(7) and bossNames()
     if on(12) and alivePresent(ELITE) then comm("EliteHunter") farmBossWithQuest(ELITE, V(12), 12)
     elseif on(11) and alivePresent({["Dough King"] = true}) then farmBossWithQuest({["Dough King"] = true}, V(11), 11)
@@ -2230,6 +2317,7 @@ task.spawn(function()
     while K7.alive do
         t += 1
         if t % 2 == 0 then pcall(updateEsp) end
+        if C.AutoRedeemCodes or on(136) then pcall(redeemAllCodes, false) end
         if on(16) or on(106) or on(317) then pcall(storeFruit) end
         if (on(17) or on(107)) and t % 60 == 1 then comm("Cousin", "Buy") end
         if on(306) or on(308) or on(314) then pcall(buso) end
@@ -2282,7 +2370,7 @@ local EXT_ITEMS = {
     "Auto Farm Elite Ưu Tiên","Auto Farm Boss Thế Giới","Auto Farm Sea Beast","Auto Farm Leviathan Part","Auto Farm Kitsune Ember",
     "Auto Farm Mirage Gear","Auto Farm Prehistoric","Auto Farm Frozen","Auto Farm Terrorshark","Auto Farm Ghost Ship",
     "Auto Farm Shark","Auto Farm Piranha","Auto Farm Phao","Auto Farm Rương Biển","Auto Mở Túi Quà",
-    "Auto Đổi Code Mới","Auto Claim Gift","Auto Nhận Thưởng Event","Auto Đổi Điểm Mastery","Auto Gom Quái 4 Hướng",
+    "Auto Đổi Code Mới (ALL)","Auto Claim Gift","Auto Nhận Thưởng Event","Auto Đổi Điểm Mastery","Auto Gom Quái 4 Hướng",
     "Auto Né Đòn Boss","Auto Lùi Khi Cạn Năng Lượng","Auto Bật Instinct Khi Né","Auto Đánh Mục Tiêu Thấp HP","Auto Đổi Mục Tiêu Kẹt",
     "Auto Lưu Tiến Độ","Auto Reset Khi Lỗi","Auto Nghỉ Khi Đầy Túi","Auto Ưu Tiên Trái Hiếm","Auto Đếm Số Rương",
     "Combo Z X C V","Auto Skill Melee","Auto Skill Sword","Auto Skill Fruit","Auto Skill Gun",
@@ -2315,11 +2403,9 @@ local EXT_ITEMS = {
     "FPS Cap 60","FPS Cap 144","FPS Cap 240","Ẩn HUD Phụ","Hiện Lời Chúc Tết",
     "Đếm Lì Xì / Rương","Reset Bộ Đếm","Xuất Config Nhanh","Nạp Config Nhanh","Đổi Theme Màu (Qtop8b2)",
     "Dịch Giao Diện Việt / Anh","Đèn Lồng UI","Chế Độ Tiết Kiệm Pin","Khóa Kéo UI","Khởi Động Lại Hub",
-    -- 301..312
     "Fast Attack V1000000 ⚠️","Auto Equip Best Tool","Smart Height Lock","Auto Collect Berry","Anti-Stuck Teleport",
     "Auto Ken / Haki Sync","Radar Boss Alert","Auto Buso V2 Check","Smooth Camera Lock","Quick Server Hop Low Ping",
     "Auto Save Every 60s","Export Status Report",
-    -- 313..400
     "Auto Farm Mastery 600","Auto Quest Sync Fix","Auto Haki Pulse","Auto Bring Tight","Auto Collect Material",
     "Auto Store Fruit Instant","Auto Random Gacha Loop","Auto Boss Priority","Auto Raid Helper","Auto Berry Radar",
     "Auto Sea Beast Lock","Auto Ship Repair Loop","Auto Dodge Attack","Auto Safe Hover","Auto Low HP Retreat",
@@ -2338,7 +2424,6 @@ local EXT_ITEMS = {
     "Auto Lucky Money Log","Auto Reset Counters+","Auto Copy Sea Info","Auto Copy Coord","Auto Export JSON",
     "Auto Import JSON","Auto Verify Remotes","Auto Warmup Attack","Auto Check Update","Auto Lock Height",
     "Set Height +2","Set Height -2","Reset Height Default","Full Reset Hub",
-    -- 401
     "Auto Farm Giáng sinh (Noel Event)",
 }
 for tIdx = 7, 14 do addTabButton(tIdx, EXT_TABS[tIdx]) end
@@ -2353,12 +2438,14 @@ for i, label in ipairs(EXT_ITEMS) do
     local n = 100 + i
     local tabIdx = extTabOf(n)
     local b = button({Size = UDim2.new(1, -8, 0, 35), LayoutOrder = n * 10,
-        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = label}, page)
-    rows[n] = {btn = b, name = label, tab = tabIdx}
+        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = mcText(label)}, page)
+    rows[n] = {btn = b, name = mcText(label), tab = tabIdx}
     decorate(b, rows[n])
     bindRowClick(n, rows[n])
 
-    if n == 260 then
+    if n == 136 then
+        K7.Add(n, "button", function() redeemAllCodes(true) end)
+    elseif n == 260 then
         K7.Add(n, "input", function(v) local num = tonumber(v) if num then C.Speed = math.clamp(num, 60, 650) save() log("Speed: " .. C.Speed) end end)
     elseif n == 261 then
         K7.Add(n, "input", function(v)
@@ -2399,7 +2486,7 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 310 then K7.Add(n, "button", hop)
     elseif n == 312 then
         K7.Add(n, "button", function()
-            local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
+            local report = ("Qtop8b2 (Minecraft) | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
             if setclipboard then pcall(setclipboard, report) end
             log(report)
         end)
@@ -2423,7 +2510,7 @@ for i, label in ipairs(EXT_ITEMS) do
             if n == 112 then C.FastAttackV2 = state save() end
             if n == 301 then C.FastAttackV1M = state C.FastAttackV4 = state C.FastAttackV3 = state C.AntiMobApproach = state C.SpeedAttackWarn = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             if n == 401 then C.FarmChristmas = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
-            log((state and tr("toggle_on") or tr("toggle_off")) .. label)
+            log((state and tr("toggle_on") or tr("toggle_off")) .. mcText(label))
         end)
     end
 end
@@ -2438,10 +2525,10 @@ local function intro()
     local t = curTheme()
     local bg = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = t.bg, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 10}, gui)
     local function text(str, y, size, color)
-        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = str, TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 12}, bg)
+        return new("TextLabel", {Size = UDim2.new(0.9, 0, 0, size + 10), Position = UDim2.new(0.05, 0, y, 0), BackgroundTransparency = 1, Text = mcText(str), TextColor3 = color, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 12}, bg)
     end
     local title = text("🧧 QTOP8B2 HUB TẾT 🏮", 0.27, 36, t.accent)
-    text("🌸 Chúc Mừng Năm Mới · Xuân 2027 🌸", 0.43, 20, t.text)
+    text("🌸 Chúc Mừng Năm Mới · Minecraft 2027 🌸", 0.43, 20, t.text)
     local pop = new("UIScale", {Scale = 0.2}, title)
     TweenService:Create(pop, TweenInfo.new(0.8, Enum.EasingStyle.Back), {Scale = 1}):Play()
     local bar = new("Frame", {Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.new(0.2, 0, 0.62, 0), BorderSizePixel = 0, BackgroundColor3 = t.panel, ZIndex = 12}, bg)
