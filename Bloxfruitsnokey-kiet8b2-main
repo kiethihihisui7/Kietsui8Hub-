@@ -74,7 +74,7 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng · Quest 8 quái + Gom/Đánh 4 quái dưới + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tết sẵn sàng · Đánh dưới + Quest 8 quái + 4 quái + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
@@ -113,7 +113,7 @@ local L10N = {
         ui_locked = "Đã khóa kéo giao diện",
         ui_unlocked = "Đã mở khóa kéo giao diện",
         height_set = "Đã đặt độ cao farm: ",
-        bring_done = "Đã gom & đánh 4 quái dưới (V1M) ⚠️ ",
+        bring_done = "Đã gom & đánh dưới 4 quái (V1M) ⚠️ ",
         lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
@@ -122,7 +122,7 @@ local L10N = {
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready · 8-Mob Quest + 4-Mob Under Combat + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tet ready · Under Hit + 8-Mob Quest + 4-Mob + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tet ready (400+ features) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
@@ -161,7 +161,7 @@ local L10N = {
         ui_locked = "UI drag locked",
         ui_unlocked = "UI drag unlocked",
         height_set = "Farm height set: ",
-        bring_done = "Grouped & hit 4 mobs below (V1M) ⚠️ ",
+        bring_done = "Grouped & hit 4 mobs under (V1M) ⚠️ ",
         lv_done = "Reached Lv %d (ready for %s)",
         lv_farm = "Farming to Lv %d (now %d)",
         xmas_farm = "Farming Christmas event 🎄",
@@ -380,7 +380,7 @@ local function goTo(pos, name)
     manual = false
 end
 
--------------------- FAST ATTACK V1000000 (4 QUÁI DƯỚI) + ANTI-APPROACH --------------------
+-------------------- FAST ATTACK V1000000 (ĐÁNH DƯỚI 4 QUÁI) + ANTI-APPROACH --------------------
 local function equip(kind)
     local c, _, hum = char()
     if not c then return end
@@ -461,8 +461,8 @@ local function attack(range)
         if hum then
             local d = (root.Position - hrp.Position).Magnitude
             if d <= maxDist then
-                local isBelow = root.Position.Y <= hrp.Position.Y + 2
-                local prio = (underGroupSet[m] and -1000 or 0) + (isBelow and -50 or 0) + d
+                local isAbove = root.Position.Y >= hrp.Position.Y - 2
+                local prio = (underGroupSet[m] and -1000 or 0) + (isAbove and -60 or 0) + d
                 table.insert(candidates, {m = m, root = root, prio = prio})
             end
         end
@@ -539,7 +539,7 @@ local function skill(key)
     end)
 end
 
--------------------- TARGET & GOM 4 QUÁI DƯỚI --------------------
+-------------------- TARGET & GOM DƯỚI 4 QUÁI --------------------
 local black = setmetatable({}, {__mode = "k"})
 local function matchNames(raw, names)
     if not names then return true end
@@ -635,8 +635,10 @@ local function fight(mob, valid, onKilled)
     local hum, root = mobParts(mob)
     if not hum then return end
     local anchor = root.Position
+    local h = math.clamp(tonumber(C.Height) or 8, 2, 50)
+    if on(303) then h = math.max(6, h) end
     log(tr("go_mob") .. clean(mob.Name))
-    if not travel(anchor + Vector3.new(0, C.Height + 5, 0), valid) then
+    if not travel(anchor - Vector3.new(0, h + 4, 0), valid) then
         table.clear(activeGroupSet)
         table.clear(underGroupSet)
         return
@@ -668,11 +670,12 @@ local function fight(mob, valid, onKilled)
         bringUnderGroup(mob, anchor)
         keepMobsAway(mob)
 
-        local h = math.clamp(tonumber(C.Height) or 8, 2, 50)
+        h = math.clamp(tonumber(C.Height) or 8, 2, 50)
         if on(303) then h = math.max(6, h) end
         hrp.AssemblyLinearVelocity = Vector3.zero
         hrp.AssemblyAngularVelocity = Vector3.zero
-        hrp.CFrame = CFrame.new(anchor + Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(-90), 0, 0)
+        -- Đánh quái dưới: đứng dưới chân quái và ngước lên đánh
+        hrp.CFrame = CFrame.new(anchor - Vector3.new(0, h, 0)) * CFrame.Angles(math.rad(90), 0, 0)
 
         attack(160)
         if on(151) then
@@ -690,7 +693,7 @@ local function fight(mob, valid, onKilled)
             log(tr("stuck_mob"))
             break
         end
-        log(("⚠️ 4Q dưới · %s HP %d"):format(clean(mob.Name), hum.Health))
+        log(("⚠️ Dưới 4Q · %s HP %d"):format(clean(mob.Name), hum.Health))
         task.wait(0.012)
     end
     table.clear(activeGroupSet)
@@ -707,7 +710,8 @@ local function hunt(names, valid, onKilled)
     local p = spawnPos(names)
     if p then
         log(tr("wait_spawn"))
-        travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid)
+        local h = math.clamp(tonumber(C.Height) or 8, 2, 50)
+        travel(p - Vector3.new(0, h + 4, 0), valid)
         return true
     end
     return false
@@ -835,6 +839,7 @@ pcall(function() questData = require(RS:WaitForChild("Quests", 5)) end)
 local SKIP = {BartiloQuest = true, CitizenQuest = true, MarineQuest = true}
 local lockedQuest
 local questKills = 0
+local questCompletedCycle = false
 
 local function isBossMobName(mobName, count)
     if count == 1 then return true end
@@ -959,20 +964,24 @@ local function takeQuestIfReady(q, valid)
     local has, title, guiDone, curKills = questGui()
     if has then
         if lockedQuest and title ~= "" and not title:lower():find(lockedQuest.mob:lower(), 1, true) then
-            lockedQuest, questKills = nil, 0
+            lockedQuest, questKills, questCompletedCycle = nil, 0, false
         elseif lockedQuest then
             questKills = math.max(questKills, curKills)
         end
         if guiDone or (lockedQuest and not lockedQuest.isBoss and questKills >= QUEST_MOB_COUNT) then
+            questCompletedCycle = true
             log(("Đã đủ %d/%d quái, chờ trả quest..."):format(math.min(QUEST_MOB_COUNT, math.max(questKills, curKills)), QUEST_MOB_COUNT))
             return
         end
         return
     end
 
-    if lockedQuest and not lockedQuest.isBoss and questKills < QUEST_MOB_COUNT then
-        lockedQuest, questKills = nil, 0
+    -- Đang có quest dở dang chưa đủ 8 mạng thì KHÔNG nhận lại quest mới
+    if lockedQuest and not lockedQuest.isBoss and not questCompletedCycle and questKills < QUEST_MOB_COUNT then
+        return
     end
+
+    lockedQuest, questKills, questCompletedCycle = nil, 0, false
 
     buso()
     local _, hrp = char()
@@ -985,6 +994,7 @@ local function takeQuestIfReady(q, valid)
     comm("StartQuest", q.id, q.num)
     lockedQuest = q
     questKills = 0
+    questCompletedCycle = false
     task.wait(0.25)
 end
 
@@ -1006,7 +1016,7 @@ local function farmLevel(valid)
         local m = findMob()
         if m then fight(m, valid) return end
         local p = fallbackSeaPos()
-        if p then travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid) end
+        if p then travel(p - Vector3.new(0, math.max(6, C.Height), 0), valid) end
         return
     end
 
@@ -1019,15 +1029,23 @@ local function farmLevel(valid)
 
     local hunted = hunt(targetNames, valid, function()
         questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
+        if questKills >= QUEST_MOB_COUNT then
+            questCompletedCycle = true
+        end
     end)
     if not hunted then
         log(tr("wait_mob", q.mob))
         local near = findMob()
         if near then
-            fight(near, valid, function() questKills = math.min(QUEST_MOB_COUNT, questKills + 1) end)
+            fight(near, valid, function()
+                questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
+                if questKills >= QUEST_MOB_COUNT then
+                    questCompletedCycle = true
+                end
+            end)
         else
             local p = fallbackSeaPos()
-            if p then travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid) else task.wait(0.45) end
+            if p then travel(p - Vector3.new(0, math.max(6, C.Height), 0), valid) else task.wait(0.45) end
         end
     end
 end
@@ -1206,7 +1224,7 @@ local function farmChristmas(valid)
     if locs then
         for _, l in ipairs(locs:GetChildren()) do
             if isXmasName(l.Name) then
-                travel(l:GetPivot().Position + Vector3.new(0, math.max(12, C.Height + 6), 0), valid)
+                travel(l:GetPivot().Position - Vector3.new(0, math.max(6, C.Height), 0), valid)
                 return true
             end
         end
@@ -1733,7 +1751,7 @@ for i, o in ipairs({
     {"FarmLv650", "🎯 Farm Level 650 (Sea 1 → 2)"},
     {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
     {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
-    {"SpeedAttackWarn", "⚠️ V1M + Gom/Đánh 4 quái dưới + Chặn áp sát"},
+    {"SpeedAttackWarn", "⚠️ V1M + Đánh dưới 4 quái + Chặn áp sát"},
 }) do
     local key = o[1]
     local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
@@ -2243,7 +2261,7 @@ bind(RunService.Heartbeat, function()
         fps, frames, last = frames / (now - last), 0, now
         local ping = 0
         pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-        local v1mTag = (C.FastAttackV1M ~= false) and " V1M·4Q" or ""
+        local v1mTag = (C.FastAttackV1M ~= false) and " V1M·Dưới4Q" or ""
         local warnTag = (C.SpeedAttackWarn ~= false) and " ⚠️" or ""
         hud.Text = ("Qtop8b2%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
             v1mTag, warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
