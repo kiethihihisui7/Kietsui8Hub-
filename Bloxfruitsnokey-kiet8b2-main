@@ -1,5 +1,4 @@
---[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..415 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + 4-MOB COMBAT (UNDER GROUP)
-     + AUTO CODE ALL + MINECRAFT FIXLAG + UP TỘC + NHIỆM VỤ ẨN + ĐỔI SERVER
+--[[ Qtop8b2 Hub Tết 🧧 - LÕI + BATCH 101..400 + XMAS EVENT + V1000000 + ANTI-APPROACH + 8-MOB QUEST + 4-MOB COMBAT (UNDER GROUP)
      Lưu vào thư mục workspace của executor với tên: Qtop8b2TetHub.lua ]]
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -35,8 +34,6 @@ local C = {
     AntiMobApproach = true,
     SpeedAttackWarn = true, GroupLimit = COMBAT_GROUP_LIMIT, MultiHitCount = COMBAT_GROUP_LIMIT,
     FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
-    AutoRedeemCodes = true, FixLagMinecraft = false, AutoRaceUp = false, AutoSecretQuest = false,
-    RedeemedCodes = {},
     Lang = "VI", MenuMode = "TET",
 }
 local hasSavedCfg = false
@@ -77,9 +74,9 @@ local function on(id) return C.on[tostring(id)] == true end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng · Quest 8 quái + 4Q dưới + Code + Minecraft FixLag + Up Tộc + Q Ẩn 🧧",
-        boot_done = "Qtop8b2 Tết sẵn sàng (415+ tính năng) 🧧",
-        search_ph = "🔎 Tìm trong Qtop8b2 Tết (415+ tính năng)...",
+        boot = "Qtop8b2 Tết sẵn sàng · Quest 8 quái + Gom/Đánh 4 quái dưới + V1M ⚠️ 🧧",
+        boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng) 🧧",
+        search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
         height_ph = "📏 Độ cao farm (vd: 8) rồi Enter",
         search_res = "🔎 Kết quả tìm kiếm",
@@ -99,7 +96,6 @@ local L10N = {
         saved_pos = "Đã lưu vị trí",
         no_npc = "Không thấy NPC",
         fix_lag = "Fix Lag V",
-        mc_fix_lag = "Minecraft FixLag (Chunk/Fog/Smooth)",
         fps120 = "Đã mở 120 FPS",
         saved_cfg = "Đã lưu config",
         hide_15 = "Ẩn UI 15 giây",
@@ -123,15 +119,12 @@ local L10N = {
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
         xmas_gift = "Đang nhặt quà Giáng sinh: ",
         xmas_mob = "Đánh quái Giáng sinh (kẹo): ",
-        code_done = "Đã chạy nhập toàn bộ code (%d mã)",
-        race_up = "Đang up tộc (V2/V3/V4/Skill)...",
-        secret_q = "Đang làm nhiệm vụ ẩn: ",
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready · 8-Mob Quest + 4Q Under + Codes + Minecraft FixLag + Race + Secret Q 🧧",
-        boot_done = "Qtop8b2 Tet ready (415+ features) 🧧",
-        search_ph = "🔎 Search Qtop8b2 Tet (415+ features)...",
+        boot = "Qtop8b2 Tet ready · 8-Mob Quest + 4-Mob Under Combat + V1M ⚠️ 🧧",
+        boot_done = "Qtop8b2 Tet ready (400+ features) 🧧",
+        search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
         height_ph = "📏 Farm height (e.g. 8) then Enter",
         search_res = "🔎 Search results",
@@ -151,7 +144,6 @@ local L10N = {
         saved_pos = "Position saved",
         no_npc = "NPC not found",
         fix_lag = "Fix Lag V",
-        mc_fix_lag = "Minecraft FixLag (Chunks/Fog/Smooth)",
         fps120 = "Unlocked 120 FPS",
         saved_cfg = "Config saved",
         hide_15 = "Hidden UI for 15s",
@@ -175,9 +167,6 @@ local L10N = {
         xmas_farm = "Farming Christmas event 🎄",
         xmas_gift = "Collecting Christmas gift: ",
         xmas_mob = "Fighting Christmas mob (candy): ",
-        code_done = "Redeemed all codes (%d tried)",
-        race_up = "Upgrading race (V2/V3/V4/Skill)...",
-        secret_q = "Doing secret quest: ",
     },
 }
 local function tr(key, ...)
@@ -236,48 +225,6 @@ local function currentSea()
     end
     local lv = dataValue("Level")
     if lv >= 1500 then return 3 elseif lv >= 700 then return 2 else return 1 end
-end
-
--------------------- AUTO REDEEM ALL CODES --------------------
-local ALL_CODES = {
-    "LIBERTY_TC", "TRIAL_TC", "ADMIN_TROLL", "NOMOREHACKS", "BANEX layouts", "KITT_RESET",
-    "Sub2OfficialNoobie", "SUB2GAMERROBOT_EXP1", "SUB2GAMERROBOT_RESET1", "SUB2NOOBMASTER123",
-    "SUB2DAIGROCK", "AXIORE", "TantaiGaming", "STRAWHATMAINE", "kittgaming", "Sub2Fer999",
-    "Enyu_is_Pro", "Magicbus", "JCWK", "Starcodeheo", "Bluxxy", "fudd10_v2", "FUDD10",
-    "BIGNEWS", "THEGREATACE", "SUB2CAPTAINMAUI", "SUB2OJNOOB", "SUB2TYLER", "StrawHatMaine",
-    "SUB2NOOBMASTER123", "EARNINGFK", "FIGHT4FUTURE", "NOEXPLOIT", "ENYUISPRO", "CHEOPLER",
-    "STAYHUMAN", "RESETDLC", "EXP_5B", "GAMER_ROBOT_1M", "SUBGAMERROBOT_RESET", "RESET_5B",
-    "CANDY_RESET", "ADMIN_STRENGTH", "GIFT_RESET", "TY_FOR_1B", "UPD16", "3BVISITS",
-    "2BILLION", "CINCODOU", "SHUTDOWNFIX2", "JULYUPDATE_RESET", "STAFFBATTLE", "ADMIN_YB",
-    "DEVSCOOKING", "FRUITCAPACITY", "LIGHTNING", "KAI", "DRAGON", "TET2027", "QTOP8B2",
-}
-local codeBusy = false
-local function redeemAllCodes(force)
-    if codeBusy then return end
-    codeBusy = true
-    task.spawn(function()
-        local tried = 0
-        local rf = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("Redeem")
-        for _, code in ipairs(ALL_CODES) do
-            if not K7.alive then break end
-            if force or not C.RedeemedCodes[code] then
-                tried += 1
-                pcall(function()
-                    if rf and rf:IsA("RemoteFunction") then
-                        rf:InvokeServer(code)
-                    elseif rf and rf:IsA("RemoteEvent") then
-                        rf:FireServer(code)
-                    end
-                    comm("RedeemCode", code)
-                end)
-                C.RedeemedCodes[code] = true
-                task.wait(0.22)
-            end
-        end
-        save()
-        log(tr("code_done", tried))
-        codeBusy = false
-    end)
 end
 
 -------------------- TWEEN / BAY ĐỒNG BỘ & CHỐNG GIẬT --------------------
@@ -888,7 +835,6 @@ pcall(function() questData = require(RS:WaitForChild("Quests", 5)) end)
 local SKIP = {BartiloQuest = true, CitizenQuest = true, MarineQuest = true}
 local lockedQuest
 local questKills = 0
-local questCycleDone = false
 
 local function isBossMobName(mobName, count)
     if count == 1 then return true end
@@ -1013,21 +959,19 @@ local function takeQuestIfReady(q, valid)
     local has, title, guiDone, curKills = questGui()
     if has then
         if lockedQuest and title ~= "" and not title:lower():find(lockedQuest.mob:lower(), 1, true) then
-            lockedQuest, questKills, questCycleDone = nil, 0, false
+            lockedQuest, questKills = nil, 0
         elseif lockedQuest then
             questKills = math.max(questKills, curKills)
         end
         if guiDone or (lockedQuest and not lockedQuest.isBoss and questKills >= QUEST_MOB_COUNT) then
-            questCycleDone = true
             log(("Đã đủ %d/%d quái, chờ trả quest..."):format(math.min(QUEST_MOB_COUNT, math.max(questKills, curKills)), QUEST_MOB_COUNT))
             return
         end
         return
     end
 
-    if lockedQuest and not questCycleDone and questKills < QUEST_MOB_COUNT then
-        log(("Đang giữ lượt %d/%d quái, chưa nhận lại"):format(questKills, QUEST_MOB_COUNT))
-        return
+    if lockedQuest and not lockedQuest.isBoss and questKills < QUEST_MOB_COUNT then
+        lockedQuest, questKills = nil, 0
     end
 
     buso()
@@ -1041,15 +985,7 @@ local function takeQuestIfReady(q, valid)
     comm("StartQuest", q.id, q.num)
     lockedQuest = q
     questKills = 0
-    questCycleDone = false
     task.wait(0.25)
-end
-
-local function recordQuestKill()
-    questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
-    if questKills >= QUEST_MOB_COUNT then
-        questCycleDone = true
-    end
 end
 
 local function farmLevel(valid)
@@ -1081,12 +1017,14 @@ local function farmLevel(valid)
         targetNames[seaEntry.mob] = true
     end
 
-    local hunted = hunt(targetNames, valid, recordQuestKill)
+    local hunted = hunt(targetNames, valid, function()
+        questKills = math.min(QUEST_MOB_COUNT, questKills + 1)
+    end)
     if not hunted then
         log(tr("wait_mob", q.mob))
         local near = findMob()
         if near then
-            fight(near, valid, recordQuestKill)
+            fight(near, valid, function() questKills = math.min(QUEST_MOB_COUNT, questKills + 1) end)
         else
             local p = fallbackSeaPos()
             if p then travel(p + Vector3.new(0, math.max(12, C.Height + 6), 0), valid) else task.wait(0.45) end
@@ -1100,7 +1038,7 @@ local function farmBossWithQuest(names, valid, flagId)
     local bq = targetName and bossQuestFor(targetName)
     if bq then takeQuestIfReady(bq, valid) end
     hunt(names, valid, function()
-        recordQuestKill()
+        questKills += 1
         if flagId then log("Xong Boss: " .. tostring(targetName)) end
     end)
 end
@@ -1114,51 +1052,6 @@ local function farmMilestone(targetLv, nextSeaName, valid)
     log(tr("lv_farm", targetLv, lv))
     farmLevel(valid)
     return true
-end
-
--------------------- UP TỘC & NHIỆM VỤ ẨN --------------------
-local lastRaceTick = 0
-local function autoRaceUp()
-    if not (C.AutoRaceUp or on(123) or on(124) or on(170) or on(171)) then return end
-    if os.clock() - lastRaceTick < 4 then return end
-    lastRaceTick = os.clock()
-    log(tr("race_up"))
-    pcall(function()
-        comm("Awakening", "Check")
-        comm("RaceV4Progress", "Check")
-        comm("VirtualEnemy", "Race")
-        skill(Enum.KeyCode.T)
-        skill(Enum.KeyCode.Y)
-    end)
-end
-
-local SECRET_NPCS = {"Bartilo", "Citizen", "Rip_Indra", "Arowe", "Relic", "Dojo Trainer", "Dragon Hunter", "Mysterious Scientist", "Ghost", "Tushita", "Yama"}
-local function farmSecretQuest(valid)
-    log(tr("secret_q") .. "NPC/Boss ẩn")
-    pcall(function()
-        comm("BartiloQuestProgress", "Beginning")
-        comm("CitizenQuestProgress", "Check")
-    end)
-    for _, folder in ipairs({workspace:FindFirstChild("NPCs"), RS:FindFirstChild("NPCs")}) do
-        if folder then
-            for _, npc in ipairs(folder:GetChildren()) do
-                for _, kw in ipairs(SECRET_NPCS) do
-                    if npc.Name:lower():find(kw:lower(), 1, true) then
-                        local pos = npc:GetPivot().Position
-                        local _, hrp = char()
-                        if hrp and (hrp.Position - pos).Magnitude > 14 then
-                            travel(pos + Vector3.new(0, 4, 0), valid)
-                            task.wait(0.35)
-                        end
-                        return true
-                    end
-                end
-            end
-        end
-    end
-    local m = findMob()
-    if m then fight(m, valid) return true end
-    return false
 end
 
 -------------------- TASKS (rương, trái, giáng sinh) --------------------
@@ -1342,16 +1235,14 @@ local function joinJob(id)
         else TP:TeleportToPlaceInstance(game.PlaceId, id, LP) end
     end)
 end
-local function hop(mode)
+local function hop()
     log(tr("hop_find"))
     local list = {}
     pcall(function()
-        local sortOrder = (mode == "crowded") and "Desc" or "Asc"
         local url = ("https://games.roblox.com/v1/games/%d/servers/Public"
-            .. "?sortOrder=%s&excludeFullGames=true&limit=100"):format(game.PlaceId, sortOrder)
+            .. "?sortOrder=Asc&excludeFullGames=true&limit=100"):format(game.PlaceId)
         for _, s in ipairs(Http:JSONDecode(game:HttpGet(url)).data) do
             if s.id ~= game.JobId and s.playing < s.maxPlayers then
-                if mode == "empty" and s.playing > 3 then continue end
                 table.insert(list, s.id)
             end
         end
@@ -1655,7 +1546,7 @@ local logoSheen = new("Frame", {Size = UDim2.new(0.75, 0, 1.8, 0), Position = UD
 
 local titleLbl = new("TextLabel", {Size = UDim2.new(1, -296, 1, 0), Position = UDim2.fromOffset(110, 0),
     BackgroundTransparency = 1, TextColor3 = curTheme().accent, Font = Enum.Font.GothamBlack,
-    TextSize = 13, Text = "QTOP8B2 HUB TẾT  ·  Minecraft FixLag",
+    TextSize = 14, Text = "QTOP8B2 HUB TẾT  ·  Xuân 2027",
     TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6}, header)
 
 local langBtn = button({Size = UDim2.fromOffset(56, 30), Position = UDim2.new(1, -182, 0, 9),
@@ -1843,13 +1734,9 @@ for i, o in ipairs({
     {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
     {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
     {"SpeedAttackWarn", "⚠️ V1M + Gom/Đánh 4 quái dưới + Chặn áp sát"},
-    {"AutoRedeemCodes", "🎁 Tự động nhập Code ALL"},
-    {"FixLagMinecraft", "⛏ Fix Lag Minecraft (khi lên menu)"},
-    {"AutoRaceUp", "🧬 Auto Up Tộc (V2/V3/V4/Skill)"},
-    {"AutoSecretQuest", "🕵️ Auto Nhiệm vụ ẩn"},
 }) do
     local key = o[1]
-    local b = button({Size = UDim2.new(1, -8, 0, 30), LayoutOrder = 2 + i,
+    local b = button({Size = UDim2.new(1, -8, 0, 31), LayoutOrder = 2 + i,
         TextXAlignment = Enum.TextXAlignment.Left, Text = o[2]}, page)
     local r = {btn = b, name = o[2], tab = 1}
     rows[key] = r
@@ -1868,8 +1755,6 @@ for i, o in ipairs({
         if key == "SpeedAttackWarn" then
             C.FastAttackV1M = C[key]
             C.AntiMobApproach = C[key]
-        elseif key == "AutoRedeemCodes" and C[key] then
-            redeemAllCodes(false)
         end
         save()
         show()
@@ -1938,10 +1823,7 @@ local function applyMenuTheme()
     header.BackgroundColor3 = t.header
     header.BackgroundTransparency = (C.MenuMode == "GLASS") and 0.22 or 0
     headerLine.BackgroundColor3 = t.accent
-    local mcTag = C.FixLagMinecraft and " · Minecraft FixLag" or ""
-    titleLbl.Text = (C.MenuMode == "GLASS")
-        and (LOGO_TEXT .. " GLASS · S" .. currentSea() .. mcTag)
-        or ("QTOP8B2 · " .. t.label:upper() .. mcTag)
+    titleLbl.Text = (C.MenuMode == "GLASS") and (LOGO_TEXT .. " GLASS · Sea " .. currentSea()) or ("QTOP8B2 · " .. t.label:upper())
     titleLbl.TextColor3 = t.accent
     switchBtn.Text = tr("theme_btn", t.label)
     switchBtn.BackgroundColor3 = t.bg
@@ -2078,15 +1960,7 @@ local function drag(handle, target, tap)
     end)
 end
 drag(header, main)
-drag(float, float, function()
-    main.Visible = not main.Visible
-    if main.Visible and C.FixLagMinecraft then
-        task.spawn(function()
-            Lighting.GlobalShadows = false
-            pcall(function() settings().Rendering.QualityLevel = 1 end)
-        end)
-    end
-end)
+drag(float, float, function() main.Visible = not main.Visible end)
 
 -------------------- FEATURES --------------------
 function K7.Add(n, kind, fn)
@@ -2180,7 +2054,7 @@ bind(RunService.Heartbeat, function()
     elseif water then water:Destroy() water = nil end
 end)
 
-K7.Add(92, "button", function() hop("low") end)
+K7.Add(92, "button", hop)
 K7.Add(93, "button", rejoin)
 local function lite(o, lv)
     pcall(function()
@@ -2191,24 +2065,6 @@ local function lite(o, lv)
     end)
 end
 local lag = C.Lag
-local function applyMinecraftFixLag()
-    C.FixLagMinecraft = true
-    save()
-    applyMenuTheme()
-    log(tr("mc_fix_lag"))
-    Lighting.GlobalShadows = false
-    Lighting.FogEnd = 1e6
-    pcall(function() settings().Rendering.QualityLevel = 1 end)
-    for _, o in ipairs(Lighting:GetChildren()) do lite(o, 5) end
-    for i, o in ipairs(workspace:GetDescendants()) do
-        if o:IsA("BasePart") then
-            pcall(function() o.Material, o.CastShadow = Enum.Material.SmoothPlastic, false end)
-        elseif o:IsA("Decal") or o:IsA("Texture") then
-            pcall(function() o.Transparency = 1 end)
-        end
-        if i % 900 == 0 then task.wait() end
-    end
-end
 local function applyLag()
     log(tr("fix_lag") .. lag)
     Lighting.GlobalShadows = false
@@ -2283,7 +2139,7 @@ end
 
 local BUSY = {1,2,7,8,9,10,11,12,14,15,18,50,51,53,101,102,103,104,105,106,107,108,109,110,111,119,120,121,122,123,124,125,126,127,128,129,130,131}
 local function busy()
-    if C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas or C.AutoSecretQuest then return true end
+    if C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas then return true end
     for _, n in ipairs(BUSY) do if on(n) then return true end end
     return false
 end
@@ -2301,7 +2157,7 @@ local function chestStep()
     end
     emptySince = emptySince or os.clock()
     if C.ChestHop and os.clock() - emptySince > 8 then
-        hold(false) hop("low") task.wait(10) emptySince = nil return true
+        hold(false) hop() task.wait(10) emptySince = nil return true
     end
     return false
 end
@@ -2322,7 +2178,6 @@ local function step()
     elseif on(53) and findMob({Shark = true}) then hunt({Shark = true}, V(53))
     elseif on(10) then local boss = {["Cake Prince"] = true} farmBossWithQuest(alivePresent(boss) and boss or CAKE, V(10), 10)
     elseif on(9) then hunt(BONE, V(9))
-    elseif C.AutoSecretQuest then farmSecretQuest(function() return C.AutoSecretQuest and not manual end)
     elseif on(1) then farmLevel(V(1))
     elseif C.FarmLv650 then farmMilestone(650, "Sea 2", function() return C.FarmLv650 and not manual end)
     elseif C.FarmLv1450 then farmMilestone(1450, "Sea 3", function() return C.FarmLv1450 and not manual end)
@@ -2334,7 +2189,6 @@ end
 local lastError = os.clock()
 task.spawn(function()
     if not LP.Team then comm("SetTeam", "Pirates") end
-    if C.AutoRedeemCodes then redeemAllCodes(false) end
     task.wait(2)
     while K7.alive do
         local ok, err = pcall(step)
@@ -2358,7 +2212,6 @@ task.spawn(function()
     while K7.alive do
         t += 1
         if t % 2 == 0 then pcall(updateEsp) end
-        if t % 4 == 0 then pcall(autoRaceUp) end
         if on(16) or on(106) or on(317) then pcall(storeFruit) end
         if (on(17) or on(107)) and t % 60 == 1 then comm("Cousin", "Buy") end
         if on(306) or on(308) or on(314) then pcall(buso) end
@@ -2391,14 +2244,13 @@ bind(RunService.Heartbeat, function()
         local ping = 0
         pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
         local v1mTag = (C.FastAttackV1M ~= false) and " V1M·4Q" or ""
-        local mcTag = C.FixLagMinecraft and " ⛏MC" or ""
         local warnTag = (C.SpeedAttackWarn ~= false) and " ⚠️" or ""
-        hud.Text = ("Qtop8b2%s%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
-            v1mTag, mcTag, warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
+        hud.Text = ("Qtop8b2%s%s | FPS %d | Ping %d | S%d Lv %d | $%d | 🪙%d | 🎄%d | 🍬%d\n%s"):format(
+            v1mTag, warnTag, fps, ping, currentSea(), dataValue("Level"), dataValue("Beli"), C.ChestCount, C.ChristmasCount, C.CandyCount, showLog and status or "")
     end
 end)
 
--------------------- BATCH 101..415 --------------------
+-------------------- BATCH 101..400 --------------------
 local EXT_TABS = {
     [7] = "🔥 Cày nâng cao", [8] = "⚔ Combo & Tộc", [9] = "⛵ Biển sâu",
     [10] = "🧭 TP & PvP", [11] = "🛰 ESP mở rộng", [12] = "🧧 Tết & Tiện ích",
@@ -2468,22 +2320,8 @@ local EXT_ITEMS = {
     "Auto Lucky Money Log","Auto Reset Counters+","Auto Copy Sea Info","Auto Copy Coord","Auto Export JSON",
     "Auto Import JSON","Auto Verify Remotes","Auto Warmup Attack","Auto Check Update","Auto Lock Height",
     "Set Height +2","Set Height -2","Reset Height Default","Full Reset Hub",
-    -- 401..415
+    -- 401
     "Auto Farm Giáng sinh (Noel Event)",
-    "🎁 Nhập Code ALL Ngay",
-    "⛏ Fix Lag Minecraft (Menu)",
-    "🧬 Auto Up Tộc (Toggle)",
-    "🕵️ Auto Nhiệm vụ ẩn (Toggle)",
-    "🌐 Hop Server Ít Người",
-    "🌐 Hop Server Đông Người",
-    "🌐 Hop Server Trống (<=3)",
-    "🔄 Rejoin Nhanh",
-    "🧭 TP Cổng/NPC Gần Nhất",
-    "⚡ Boost Combo + Buso",
-    "🧹 Dọn Cache & Part Rác",
-    "📋 Copy Thông Tin Sea",
-    "💾 Backup Config Ngay",
-    "🧧 Lì Xì Status Check",
 }
 for tIdx = 7, 14 do addTabButton(tIdx, EXT_TABS[tIdx]) end
 
@@ -2522,34 +2360,32 @@ for i, label in ipairs(EXT_ITEMS) do
     elseif n == 244 or n == 245 or n == 246 then
         local slot = n - 243
         K7.Add(n, "button", function() local p = C.SavedPoints[slot] if p then goTo(Vector3.new(p[1], p[2], p[3]), "P" .. slot) end end)
-    elseif n == 248 or n == 346 or n == 406 then K7.Add(n, "button", function() hop("low") end)
-    elseif n == 249 or n == 407 then K7.Add(n, "button", function() hop("crowded") end)
-    elseif n == 347 or n == 408 then K7.Add(n, "button", function() hop("empty") end)
-    elseif n == 250 or n == 348 or n == 409 then K7.Add(n, "button", rejoin)
+    elseif n == 248 or n == 346 or n == 347 then K7.Add(n, "button", hop)
+    elseif n == 250 or n == 348 then K7.Add(n, "button", rejoin)
     elseif n == 251 or n == 388 then K7.Add(n, "button", function() if setclipboard then pcall(setclipboard, tostring(game.JobId)) log(tr("copied_job")) end end)
     elseif n == 252 then K7.Add(n, "button", function() C.Whitelist = "" save() log(tr("cleared_wl")) end)
     elseif n == 253 then K7.Add(n, "input", function(v) C.Whitelist = (C.Whitelist .. "," .. v:lower()) save() log(tr("added_wl")) end)
     elseif n == 283 then K7.Add(n, "button", function() lag = 1 C.Lag = 1 save() applyLag() end)
     elseif n == 284 then K7.Add(n, "button", function() lag = 5 C.Lag = 5 save() applyLag() end)
-    elseif n == 285 then K7.Add(n, "button", function() lag = 0 C.Lag = 0 C.FixLagMinecraft = false save() Lighting.GlobalShadows = true pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic end) applyMenuTheme() log(tr("restored_gfx")) end)
+    elseif n == 285 then K7.Add(n, "button", function() lag = 0 C.Lag = 0 save() Lighting.GlobalShadows = true pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic end) log(tr("restored_gfx")) end)
     elseif n == 286 then K7.Add(n, "button", function() if setfpscap then setfpscap(60) log("FPS Cap 60") end end)
     elseif n == 287 then K7.Add(n, "button", function() if setfpscap then setfpscap(144) log("FPS Cap 144") end end)
     elseif n == 288 then K7.Add(n, "button", function() if setfpscap then setfpscap(240) log("FPS Cap 240") end end)
     elseif n == 290 then K7.Add(n, "button", function() log(tr("tet_wish")) end)
     elseif n == 292 or n == 387 then K7.Add(n, "button", function() C.ChestCount = 0 C.ChristmasCount = 0 C.CandyCount = 0 save() log(tr("reset_cnt")) end)
-    elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 or n == 414 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
+    elseif n == 293 or n == 294 or n == 349 or n == 390 or n == 391 then K7.Add(n, "button", function() save() log(tr("sync_cfg")) end)
     elseif n == 295 or n == 383 then K7.Add(n, "button", toggleMenuMode)
     elseif n == 296 or n == 384 then K7.Add(n, "button", function() C.Lang = (C.Lang == "VI") and "EN" or "VI" save() applyMenuTheme() log(tr("lang_switched")) end)
     elseif n == 299 then K7.Add(n, "button", function() uiLocked = not uiLocked header.Active = not uiLocked log(uiLocked and tr("ui_locked") or tr("ui_unlocked")) end)
     elseif n == 300 or n == 400 then K7.Add(n, "button", function() save() if isfile and isfile(FILE) then loadstring(readfile(FILE))() end end)
-    elseif n == 310 then K7.Add(n, "button", function() hop("low") end)
-    elseif n == 312 or n == 415 then
+    elseif n == 310 then K7.Add(n, "button", hop)
+    elseif n == 312 then
         K7.Add(n, "button", function()
             local report = ("Qtop8b2 | Sea %d | Lv %d | Chests %d | Xmas %d | Candy %d | Speed %d | Height %d | Theme %s"):format(currentSea(), dataValue("Level"), C.ChestCount, C.ChristmasCount, C.CandyCount, C.Speed, C.Height, C.MenuMode)
             if setclipboard then pcall(setclipboard, report) end
             log(report)
         end)
-    elseif n == 387 + 1 or n == 389 then
+    elseif n == 389 then
         K7.Add(n, "button", function()
             local _, hrp = char()
             if hrp and setclipboard then
@@ -2558,38 +2394,17 @@ for i, label in ipairs(EXT_ITEMS) do
                 log("Copied Coord")
             end
         end)
-    elseif n == 386 or n == 413 then
-        K7.Add(n, "button", function()
-            local info = ("Sea %d | PlaceId %d | JobId %s"):format(currentSea(), game.PlaceId, tostring(game.JobId))
-            if setclipboard then pcall(setclipboard, info) end
-            log(info)
-        end)
     elseif n == 397 then
         K7.Add(n, "button", function() C.Height = math.clamp(C.Height + 2, 2, 50) heightBox.Text = "📏 Độ cao farm: " .. tostring(C.Height) save() log(tr("height_set") .. C.Height) end)
     elseif n == 398 then
         K7.Add(n, "button", function() C.Height = math.clamp(C.Height - 2, 2, 50) heightBox.Text = "📏 Độ cao farm: " .. tostring(C.Height) save() log(tr("height_set") .. C.Height) end)
     elseif n == 399 then
         K7.Add(n, "button", function() C.Height = 8 heightBox.Text = "📏 Độ cao farm: 8" save() log(tr("height_set") .. "8") end)
-    elseif n == 402 then
-        K7.Add(n, "button", function() redeemAllCodes(true) end)
-    elseif n == 403 then
-        K7.Add(n, "button", applyMinecraftFixLag)
-    elseif n == 410 then
-        K7.Add(n, "button", function()
-            local l = locations()
-            if #l > 0 then goTo(l[1]:GetPivot().Position, l[1].Name) end
-        end)
-    elseif n == 411 then
-        K7.Add(n, "button", function() buso() equip(C.Weapon) attack(160) log("Boost Combo + Buso") end)
-    elseif n == 412 then
-        K7.Add(n, "button", function() table.clear(black) for k, e in pairs(espCache) do e:Destroy() espCache[k] = nil end log("Cleaned cache") end)
     else
         K7.Add(n, "toggle", function(state)
             if n == 112 then C.FastAttackV2 = state save() end
             if n == 301 then C.FastAttackV1M = state C.FastAttackV4 = state C.FastAttackV3 = state C.AntiMobApproach = state C.SpeedAttackWarn = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             if n == 401 then C.FarmChristmas = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
-            if n == 404 then C.AutoRaceUp = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
-            if n == 405 then C.AutoSecretQuest = state save() for _, fn in ipairs(milestoneRefreshers) do fn() end end
             log((state and tr("toggle_on") or tr("toggle_off")) .. label)
         end)
     end
@@ -2628,7 +2443,6 @@ local function intro()
     end
     pcall(function() bg:Destroy() end)
     main.Visible, float.Visible = true, true
-    if C.FixLagMinecraft then task.spawn(applyMinecraftFixLag) end
     log(tr("boot_done"))
 end
 task.spawn(function()
