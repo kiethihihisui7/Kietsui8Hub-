@@ -2553,4 +2553,4 @@ end
 task.spawn(function()
     local ok, err = pcall(intro)
     if not ok then warn("[Qtop8b2 intro]", err) main.Visible, float.Visible = true, true end
-end) 
+end)
