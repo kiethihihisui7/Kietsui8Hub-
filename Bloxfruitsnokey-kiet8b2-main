@@ -23,8 +23,6 @@ env.K7 = K7
 local FILE, SAVE = "Qtop8b2TetHub.lua", "Qtop8b2TetHub.json"
 local QUEST_MOB_COUNT = 8
 local COMBAT_GROUP_LIMIT = 4
-local SEA1_TARGET_LV = 700
-local SEA2_TARGET_LV = 1500
 
 local C = {
     on = {["1"] = true, ["6"] = true}, Weapon = "Melee", Mastery = "Blox Fruit", Speed = 260,
@@ -35,8 +33,7 @@ local C = {
     FastAttackV2 = true, FastAttackV3 = true, FastAttackV4 = true, FastAttackV1M = true,
     AntiMobApproach = true,
     SpeedAttackWarn = true, GroupLimit = COMBAT_GROUP_LIMIT, MultiHitCount = COMBAT_GROUP_LIMIT,
-    AutoSea1To2 = true, AutoSea2To3 = true,
-    FarmLv700 = false, FarmLv1500 = false, FarmChristmas = false,
+    FarmLv650 = false, FarmLv1450 = false, FarmChristmas = false,
     AutoRedeemCodes = false, AutoRaceUp = false, AutoHiddenQuest = false,
     Lang = "VI", MenuMode = "TET",
 }
@@ -60,15 +57,11 @@ end)
 if not hasSavedCfg then
     C.on["1"] = true
     C.on["6"] = true
-    C.AutoSea1To2 = true
-    C.AutoSea2To3 = true
     C.FarmChristmas = false
     C.SpeedAttackWarn = true
     C.FastAttackV1M = true
     C.AntiMobApproach = true
 end
-if C.AutoSea1To2 == nil then C.AutoSea1To2 = true end
-if C.AutoSea2To3 == nil then C.AutoSea2To3 = true end
 C.GroupLimit = COMBAT_GROUP_LIMIT
 C.MultiHitCount = COMBAT_GROUP_LIMIT
 local function save()
@@ -86,7 +79,7 @@ end
 local L10N = {
     VI = {
         ready = "Sẵn sàng",
-        boot = "Qtop8b2 Tết sẵn sàng · S1→700→S2→1500 · 8 quái + 4 quái + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tết sẵn sàng · Đánh dưới + Quest 8 quái + 4 quái + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tết sẵn sàng (400+ tính năng · Minecraft) 🧧",
         search_ph = "🔎 Tìm trong Qtop8b2 Tết (400+ tính năng)...",
         input_ph = "Nhập cho mục %d rồi Enter",
@@ -128,7 +121,6 @@ local L10N = {
         bring_done = "Đã gom & đánh dưới 4 quái (V1M) ⚠️ ",
         lv_done = "Đã đạt Lv %d (sẵn sàng %s)",
         lv_farm = "Đang cày lên Lv %d (hiện %d)",
-        travel_sea = "Đủ Lv %d → Đang chuyển qua %s...",
         xmas_farm = "Đang farm sự kiện Giáng sinh 🎄",
         xmas_gift = "Đang nhặt quà Giáng sinh: ",
         xmas_mob = "Đánh quái Giáng sinh (kẹo): ",
@@ -138,7 +130,7 @@ local L10N = {
     },
     EN = {
         ready = "Ready",
-        boot = "Qtop8b2 Tet ready · S1→700→S2→1500 · 8-Mob + 4-Mob + V1M ⚠️ 🧧",
+        boot = "Qtop8b2 Tet ready · Under Hit + 8-Mob Quest + 4-Mob + V1M ⚠️ 🧧",
         boot_done = "Qtop8b2 Tet ready (400+ features · Minecraft) 🧧",
         search_ph = "🔎 Search Qtop8b2 Tet (400+ features)...",
         input_ph = "Type for #%d then Enter",
@@ -180,7 +172,6 @@ local L10N = {
         bring_done = "Grouped & hit 4 mobs under (V1M) ⚠️ ",
         lv_done = "Reached Lv %d (ready for %s)",
         lv_farm = "Farming to Lv %d (now %d)",
-        travel_sea = "Reached Lv %d → Traveling to %s...",
         xmas_farm = "Farming Christmas event 🎄",
         xmas_gift = "Collecting Christmas gift: ",
         xmas_mob = "Fighting Christmas mob (candy): ",
@@ -254,10 +245,10 @@ local PROMO_CODES = {
     "KITT_RESET", "FUDD10", "FUDD10_V2", "CHANDLER", "BIGNEWS", "THEGREATACE",
     "NEWTROLL", "JCWK", "STARCODEHEO", "BLUUXUKAROT", "ENYU_IS_PRO",
     "MAGICBUS", "SECRET_ADMIN", "SUB2CAPTAINMAUI", "KITTGAMING", "SUB2FER999",
-    "ADMIN_TROLL", "FIGHT4FRUIT", "GIFTING_RBX", "GAMER_ROBOT_1M",
+    "ADMIN_TROLL", "TRIAL_转变", "FIGHT4FRUIT", "GIFTING_RBX", "GAMER_ROBOT_1M",
     "GAMERROBOT_YT", "RESETUSRDATA", "EXP_5B", "3BVISITS", "24NOVV", "SUB2OFFICIALNOOBIE2",
-    "BANEXUKAKYR", "NOOB_REFUND", "DEVSCOOKING", "TY_FOR_80K",
-    "CINCAU", "NOOB2PRO", "DRAGONABUSE", "GIFT_RESET",
+    "BANEXUKAKYR", "CODESL blasting", "NOOB_REFUND", "DEVSCOOKING", "TY_FOR_80K",
+    "CINCAU", "NOOB2PRO", "DRAGONABUSE", "JCWK", "GIFT_RESET",
 }
 local lastCodeRun = 0
 local function redeemAllCodes(force)
@@ -915,8 +906,8 @@ local SEA_MOBS = {
 }
 
 local function clampedLevelForSea(sea, rawLv)
-    if sea == 1 then return math.clamp(rawLv, 1, SEA1_TARGET_LV)
-    elseif sea == 2 then return math.clamp(rawLv, 700, SEA2_TARGET_LV)
+    if sea == 1 then return math.clamp(rawLv, 1, 699)
+    elseif sea == 2 then return math.clamp(rawLv, 700, 1499)
     else return math.clamp(rawLv, 1500, 2800) end
 end
 
@@ -951,7 +942,7 @@ local function bestQuest(allowBoss)
     local rawLv = math.max(1, dataValue("Level"))
     local effLv = clampedLevelForSea(sea, rawLv)
     local minReq = (sea == 1) and 1 or ((sea == 2) and 700 or 1500)
-    local maxReq = (sea == 1) and SEA1_TARGET_LV or ((sea == 2) and SEA2_TARGET_LV or 2800)
+    local maxReq = (sea == 1) and 699 or ((sea == 2) and 1499 or 2800)
 
     local best, fallback = nil, nil
     for qName, list in pairs(questData or {}) do
@@ -1092,52 +1083,16 @@ local function takeQuestIfReady(q, valid)
     task.wait(0.25)
 end
 
-local queued = false
-local function queueSelf()
-    local q = queue_on_teleport or (syn and syn.queue_on_teleport)
-    if q and not queued then
-        queued = pcall(q, ([[repeat task.wait() until game:IsLoaded()
-            task.wait(3)
-            if isfile and isfile("%s") then loadstring(readfile("%s"))() end
-        ]]):format(FILE, FILE))
-    end
-end
-
-local lastSeaTravel = 0
-local function tryTravelSea(targetSea, reqLv)
-    if os.clock() - lastSeaTravel < 15 then return true end
-    lastSeaTravel = os.clock()
-    save()
-    queueSelf()
-    hold(false)
-    local remote = (targetSea == 2) and "TravelDressrosa" or "TravelZou"
-    local label = (targetSea == 2) and "Sea 2" or "Sea 3"
-    log(tr("travel_sea", reqLv, label))
-    pcall(function() comm(remote) end)
-    task.wait(3)
-    return true
-end
-
 local function farmLevel(valid)
     equip(C.Weapon)
     buso()
     local sea = currentSea()
     local rawLv = math.max(1, dataValue("Level"))
-
-    -- Tự động chuyển Sea khi đạt mốc 700 (Sea 1 -> 2) hoặc 1500 (Sea 2 -> 3)
-    if sea == 1 and rawLv >= SEA1_TARGET_LV and C.AutoSea1To2 ~= false then
-        tryTravelSea(2, SEA1_TARGET_LV)
-        return
-    elseif sea == 2 and rawLv >= SEA2_TARGET_LV and C.AutoSea2To3 ~= false then
-        tryTravelSea(3, SEA2_TARGET_LV)
-        return
-    end
-
     local effLv = clampedLevelForSea(sea, rawLv)
     local seaEntry = bestSeaMobEntry(sea, effLv)
     local q = bestQuest(false)
 
-    if sea == 2 and rawLv >= 1425 and rawLv <= SEA2_TARGET_LV then
+    if sea == 2 and rawLv >= 1425 and rawLv <= 1499 then
         q = {id = "ForgottenQuest", num = 3, req = 1450, mob = "Water Fighter", count = QUEST_MOB_COUNT, isBoss = false}
     end
 
@@ -1191,15 +1146,10 @@ local function farmBossWithQuest(names, valid, flagId)
     end)
 end
 
-local function farmMilestone(targetLv, nextSeaName, targetSea, valid)
+local function farmMilestone(targetLv, nextSeaName, valid)
     local lv = dataValue("Level")
-    local sea = currentSea()
     if lv >= targetLv then
         log(tr("lv_done", targetLv, nextSeaName))
-        if targetSea and sea < targetSea then
-            tryTravelSea(targetSea, targetLv)
-            return true
-        end
         return false
     end
     log(tr("lv_farm", targetLv, lv))
@@ -1369,6 +1319,16 @@ local function farmChristmas(valid)
 end
 
 -------------------- SERVER --------------------
+local queued = false
+local function queueSelf()
+    local q = queue_on_teleport or (syn and syn.queue_on_teleport)
+    if q and not queued then
+        queued = pcall(q, ([[repeat task.wait() until game:IsLoaded()
+            task.wait(3)
+            if isfile and isfile("%s") then loadstring(readfile("%s"))() end
+        ]]):format(FILE, FILE))
+    end
+end
 local function joinJob(id)
     save()
     queueSelf()
@@ -1873,10 +1833,8 @@ end
 
 local milestoneRefreshers = {}
 for i, o in ipairs({
-    {"AutoSea1To2", "🌊 Auto qua Sea 2 khi đạt Lv 700"},
-    {"AutoSea2To3", "🌊 Auto qua Sea 3 khi đạt Lv 1500"},
-    {"FarmLv700", "🎯 Farm Level 700 (Sea 1 → 2)"},
-    {"FarmLv1500", "🎯 Farm Level 1500 (Sea 2 → 3)"},
+    {"FarmLv650", "🎯 Farm Level 650 (Sea 1 → 2)"},
+    {"FarmLv1450", "🎯 Farm Level 1450 (Sea 2 → 3)"},
     {"FarmChristmas", "🎄 Farm Giáng sinh (Event - tùy chọn)"},
     {"SpeedAttackWarn", "⚠️ V1M + Đánh dưới 4 quái + Chặn áp sát"},
 }) do
@@ -2284,7 +2242,7 @@ end
 
 local BUSY = {1,2,7,8,9,10,11,12,14,15,18,50,51,53,101,102,103,104,105,106,107,108,109,110,111,119,120,121,122,123,124,125,126,127,128,129,130,131}
 local function busy()
-    if C.FarmLv700 or C.FarmLv1500 or C.FarmChristmas then return true end
+    if C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas then return true end
     for _, n in ipairs(BUSY) do if on(n) then return true end end
     return false
 end
@@ -2326,8 +2284,8 @@ local function step()
     elseif on(10) then local boss = {["Cake Prince"] = true} farmBossWithQuest(alivePresent(boss) and boss or CAKE, V(10), 10)
     elseif on(9) then hunt(BONE, V(9))
     elseif on(1) then farmLevel(V(1))
-    elseif C.FarmLv700 then farmMilestone(SEA1_TARGET_LV, "Sea 2", 2, function() return C.FarmLv700 and not manual end)
-    elseif C.FarmLv1500 then farmMilestone(SEA2_TARGET_LV, "Sea 3", 3, function() return C.FarmLv1500 and not manual end)
+    elseif C.FarmLv650 then farmMilestone(650, "Sea 2", function() return C.FarmLv650 and not manual end)
+    elseif C.FarmLv1450 then farmMilestone(1450, "Sea 3", function() return C.FarmLv1450 and not manual end)
     elseif C.FarmChristmas then farmChristmas(function() return C.FarmChristmas and not manual end)
     elseif on(2) then local m = findMob() if m then fight(m, V(2)) end
     else if not busy() then hold(false) end end
@@ -2347,7 +2305,7 @@ task.spawn(function()
 end)
 task.spawn(function()
     while K7.alive do
-        if on(1) or on(2) or on(3) or on(113) or on(301) or C.SpeedAttackWarn or C.FastAttackV1M or C.FarmLv700 or C.FarmLv1500 or C.FarmChristmas or C.FastAttackV4 or C.FastAttackV3 then
+        if on(1) or on(2) or on(3) or on(113) or on(301) or C.SpeedAttackWarn or C.FastAttackV1M or C.FarmLv650 or C.FarmLv1450 or C.FarmChristmas or C.FastAttackV4 or C.FastAttackV3 then
             pcall(attack, 160)
             pcall(keepMobsAway)
         end
@@ -2595,4 +2553,4 @@ end
 task.spawn(function()
     local ok, err = pcall(intro)
     if not ok then warn("[Qtop8b2 intro]", err) main.Visible, float.Visible = true, true end
-end)
+end) 
